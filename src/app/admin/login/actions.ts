@@ -52,24 +52,25 @@ export async function loginAction(prevState: AuthState, formData: FormData): Pro
         const { email, password, turnstileToken } = validated.data;
 
         // Turnstile (Sadece prod ortamında veya secret key varsa çalışır)
-        const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
-        if (turnstileSecret && turnstileToken && !turnstileSecret.includes("0000000000")) {
-            const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
-                method: "POST",
-                headers: { "Content-Type": "application/x-www-form-urlencoded" },
-                body: `secret=${turnstileSecret}&response=${turnstileToken}&remoteip=${ip}`,
-            });
-            const verifyOutcome = await verifyRes.json();
-            if (!verifyOutcome.success) {
-                return { success: false, message: "Bot doğrulaması başarısız oldu." };
-            }
-        }
+        // const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
+        // if (turnstileSecret && turnstileToken && !turnstileSecret.includes("0000000000")) {
+        //     const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        //         method: "POST",
+        //         headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        //         body: `secret=${turnstileSecret}&response=${turnstileToken}&remoteip=${ip}`,
+        //     });
+        //     const verifyOutcome = await verifyRes.json();
+        //     if (!verifyOutcome.success) {
+        //         return { success: false, message: "Bot doğrulaması başarısız oldu." };
+        //     }
+        // }
 
         // Merkezi NextAuth Girişi
         await signIn("credentials", {
             email,
             password,
-            redirectTo: "/admin/dashboard", // Başarılıysa NextAuth yönlendirmeyi yapar
+            turnstileToken: turnstileToken ?? "",
+            redirectTo: "/admin/dashboard",
         });
 
         return { success: true, message: "Giriş başarılı, yönlendiriliyorsunuz..." };
