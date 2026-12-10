@@ -35,18 +35,40 @@ const supporter = {
   topics: ["Ders planlama", "Öğretmen araçları", "Ücretsiz kullanım", "Eğitim"],
 } as const;
 
+const supporter2 = {
+  name: "Online İlkokul",
+  url: "https://www.onlineilkokul.com",
+  supportUrl: "https://www.onlineilkokul.com/destek-verenler",
+  domain: "www.onlineilkokul.com",
+  subtitle: "Öğretmenler için ücretsiz eğitim kaynakları",
+  description:
+    "Eğitimde Paylaşım Platformu; öğretmenlerin ücretsiz eğitim kaynakları ve içerikleri paylaşmasını sağlayan bir platformdur.",
+  topics: [
+    "Eğitim kaynakları",
+    "Öğretmen destek",
+    "Ücretsiz kullanım",
+    "Eğitim",
+  ],
+} as const;
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "ItemList",
   name: "Büşra Öğretmen'e Destek Verenler",
   description: "Büşra Öğretmen'e destek veren eğitim platformları.",
-  numberOfItems: 1,
+  numberOfItems: 2,
   itemListElement: [
     {
       "@type": "ListItem",
       position: 1,
       name: supporter.name,
       url: supporter.url,
+    },
+    {
+      "@type": "ListItem",
+      position: 2,
+      name: supporter.name,
+      url: supporter2.url,
     },
   ],
 };
@@ -81,7 +103,6 @@ export default function SupportersPage() {
                 ve kaynak sunan değerli eğitim platformlarını bu sayfada
                 paylaşıyoruz.
               </p>
-
             </div>
           </div>
         </section>
