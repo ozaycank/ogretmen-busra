@@ -24,53 +24,64 @@ export const metadata: Metadata = {
   },
 };
 
-const supporter = {
-  name: "Doğru Plan Oluşturucu",
-  url: "https://plan.dogru.app/",
-  supportUrl: "https://plan.dogru.app/destek-verenler#ogretmenbusra",
-  domain: "plan.dogru.app",
-  subtitle: "Öğretmenler için ücretsiz plan oluşturma araçları",
-  description:
-    "Doğru Plan Oluşturucu; öğretmenlerin yıllık plan, günlük ders planı ve eğitim planlama süreçlerini kolaylaştırmayı amaçlayan ücretsiz ve reklamsız bir eğitim platformudur.",
-  topics: ["Ders planlama", "Öğretmen araçları", "Ücretsiz kullanım", "Eğitim"],
-} as const;
+interface Supporter {
+  name: string;
+  thanksTarget: string;
+  url: string;
+  supportUrl: string;
+  domain: string;
+  subtitle: string;
+  description: string;
+  topics: string[];
+}
 
-const supporter2 = {
-  name: "Online İlkokul",
-  url: "https://www.onlineilkokul.com",
-  supportUrl: "https://www.onlineilkokul.com/destek-verenler",
-  domain: "www.onlineilkokul.com",
-  subtitle: "Öğretmenler için ücretsiz eğitim kaynakları",
-  description:
-    "Eğitimde Paylaşım Platformu; öğretmenlerin ücretsiz eğitim kaynakları ve içerikleri paylaşmasını sağlayan bir platformdur.",
-  topics: [
-    "Eğitim kaynakları",
-    "Öğretmen destek",
-    "Ücretsiz kullanım",
-    "Eğitim",
-  ],
-} as const;
+const SUPPORTERS: Supporter[] = [
+  {
+    name: "Doğru Plan Oluşturucu",
+    thanksTarget: "Doğru Plan Oluşturucu'ya",
+    url: "https://plan.dogru.app/",
+    supportUrl: "https://plan.dogru.app/destek-verenler#ogretmenbusra",
+    domain: "plan.dogru.app",
+    subtitle: "Öğretmenler için ücretsiz plan oluşturma araçları",
+    description:
+      "Doğru Plan Oluşturucu; öğretmenlerin yıllık plan, günlük ders planı ve eğitim planlama süreçlerini kolaylaştırmayı amaçlayan ücretsiz ve reklamsız bir eğitim platformudur.",
+    topics: [
+      "Ders planlama",
+      "Öğretmen araçları",
+      "Ücretsiz kullanım",
+      "Eğitim",
+    ],
+  },
+  {
+    name: "Online İlkokul",
+    thanksTarget: "Online İlkokul'a",
+    url: "https://www.onlineilkokul.com",
+    supportUrl: "https://www.onlineilkokul.com/destek-verenler",
+    domain: "www.onlineilkokul.com",
+    subtitle: "Öğretmenler için ücretsiz eğitim kaynakları",
+    description:
+      "Eğitimde Paylaşım Platformu; öğretmenlerin ücretsiz eğitim kaynakları ve içerikleri paylaşmasını sağlayan bir platformdur.",
+    topics: [
+      "Eğitim kaynakları",
+      "Öğretmen destek",
+      "Ücretsiz kullanım",
+      "Eğitim",
+    ],
+  },
+];
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "ItemList",
   name: "Büşra Öğretmen'e Destek Verenler",
   description: "Büşra Öğretmen'e destek veren eğitim platformları.",
-  numberOfItems: 2,
-  itemListElement: [
-    {
-      "@type": "ListItem",
-      position: 1,
-      name: supporter.name,
-      url: supporter.url,
-    },
-    {
-      "@type": "ListItem",
-      position: 2,
-      name: supporter.name,
-      url: supporter2.url,
-    },
-  ],
+  numberOfItems: SUPPORTERS.length,
+  itemListElement: SUPPORTERS.map((item, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: item.name,
+    url: item.url,
+  })),
 };
 
 export default function SupportersPage() {
@@ -107,16 +118,16 @@ export default function SupportersPage() {
           </div>
         </section>
 
-        {/* Destekçi */}
+        {/* Destekçiler */}
         <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
           <div className="mb-8">
             <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-sky-700">
               <Sparkles size={18} aria-hidden="true" />
-              Eğitime destek veren platform
+              Eğitime destek veren platformlar
             </div>
 
             <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              Destekçimiz
+              Destekçilerimiz
             </h2>
 
             <p className="mt-2 max-w-2xl leading-7 text-slate-600">
@@ -125,75 +136,82 @@ export default function SupportersPage() {
             </p>
           </div>
 
-          <article className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-            <div
-              className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-sky-100/80 blur-3xl"
-              aria-hidden="true"
-            />
+          <div className="space-y-6">
+            {SUPPORTERS.map((item) => (
+              <article
+                key={item.domain}
+                className="relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm"
+              >
+                <div
+                  className="absolute -top-24 -right-24 h-72 w-72 rounded-full bg-sky-100/80 blur-3xl"
+                  aria-hidden="true"
+                />
 
-            <div className="relative z-10 grid gap-8 p-7 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
-              <div className="max-w-3xl">
-                <p className="text-xs font-bold tracking-wider text-sky-600 uppercase">
-                  {supporter.domain}
-                </p>
+                <div className="relative z-10 grid gap-8 p-7 sm:p-10 lg:grid-cols-[1fr_auto] lg:items-center">
+                  <div className="max-w-3xl">
+                    <p className="text-xs font-bold tracking-wider text-sky-600 uppercase">
+                      {item.domain}
+                    </p>
 
-                <h3 className="mt-3 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
-                  {supporter.name}
-                </h3>
+                    <h3 className="mt-3 text-2xl font-black tracking-tight text-slate-900 sm:text-3xl">
+                      {item.name}
+                    </h3>
 
-                <p className="mt-2 text-sm font-semibold text-slate-500">
-                  {supporter.subtitle}
-                </p>
+                    <p className="mt-2 text-sm font-semibold text-slate-500">
+                      {item.subtitle}
+                    </p>
 
-                <p className="mt-5 leading-7 text-slate-600">
-                  {supporter.description}
-                </p>
+                    <p className="mt-5 leading-7 text-slate-600">
+                      {item.description}
+                    </p>
 
-                <p className="mt-4 leading-7 text-slate-600">
-                  Öğretmen Büşra&apos;yı kendi{" "}
-                  <strong className="font-semibold text-slate-800">
-                    Destek Verenler
-                  </strong>{" "}
-                  sayfasında paylaşarak sitemize ve ücretsiz eğitim materyali
-                  üretme anlayışımıza verdiği destek için Doğru Plan
-                  Oluşturucu&apos;ya teşekkür ederiz.
-                </p>
+                    <p className="mt-4 leading-7 text-slate-600">
+                      Öğretmen Büşra&apos;yı kendi{" "}
+                      <strong className="font-semibold text-slate-800">
+                        Destek Verenler
+                      </strong>{" "}
+                      sayfasında paylaşarak sitemize ve ücretsiz eğitim
+                      materyali üretme anlayışımıza verdiği destek için{" "}
+                      {item.thanksTarget} teşekkür ederiz.
+                    </p>
 
-                <div className="mt-6 flex flex-wrap gap-2">
-                  {supporter.topics.map((topic) => (
-                    <span
-                      key={topic}
-                      className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                    <div className="mt-6 flex flex-wrap gap-2">
+                      {item.topics.map((topic) => (
+                        <span
+                          key={topic}
+                          className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600"
+                        >
+                          {topic}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col">
+                    <a
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2"
                     >
-                      {topic}
-                    </span>
-                  ))}
+                      Siteyi ziyaret et
+                      <ArrowUpRight size={17} aria-hidden="true" />
+                    </a>
+
+                    <a
+                      href={item.supportUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
+                    >
+                      Bize verdikleri desteği gör
+                      <ArrowUpRight size={17} aria-hidden="true" />
+                    </a>
+                  </div>
                 </div>
-              </div>
-
-              <div className="flex shrink-0 flex-col gap-3 sm:flex-row lg:flex-col">
-                <a
-                  href={supporter.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-sky-600 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-sky-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2"
-                >
-                  Siteyi ziyaret et
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </a>
-
-                <a
-                  href={supporter.supportUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition-colors hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
-                >
-                  Bize verdikleri desteği gör
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </a>
-              </div>
-            </div>
-          </article>
+              </article>
+            ))}
+          </div>
         </section>
 
         {/* Açıklama */}
