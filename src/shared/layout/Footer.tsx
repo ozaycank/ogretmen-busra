@@ -25,6 +25,10 @@ const platformLinks = [
     label: "Destek Verenler",
   },
   {
+    href: "/destek-ol",
+    label: "Projeye Destek Ol",
+  },
+  {
     href: "/sss",
     label: "S.S.S.",
   },

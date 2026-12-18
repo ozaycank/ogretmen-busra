@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ArrowRight, HeartHandshake } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -182,6 +183,37 @@ export default function HomePage() {
           >
             <NewsSection />
           </Suspense>
+        </section>
+
+        <section
+          aria-labelledby="home-support-title"
+          className="relative overflow-hidden rounded-[2rem] border border-sky-100 bg-gradient-to-r from-sky-50 via-white to-rose-50 p-7 shadow-sm md:p-9"
+        >
+          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div className="max-w-2xl">
+              <div className="mb-3 inline-flex items-center gap-2 text-sm font-bold text-sky-700">
+                <HeartHandshake size={18} aria-hidden="true" />
+                Eğitimde dayanışma
+              </div>
+              <h2
+                id="home-support-title"
+                className="text-2xl font-black tracking-tight text-slate-900 md:text-3xl"
+              >
+                Ücretsiz eğitim paylaşımını birlikte büyütelim.
+              </h2>
+              <p className="mt-3 leading-7 text-slate-600">
+                Platformu paylaşarak, özgün materyaller ekleyerek veya
+                önerilerinizi ileterek gelişmesine katkıda bulunabilirsiniz.
+              </p>
+            </div>
+            <Link
+              href="/destek-ol"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#e11d48] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#be123c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2"
+            >
+              Projeye Destek Ol
+              <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          </div>
         </section>
       </div>
     </>

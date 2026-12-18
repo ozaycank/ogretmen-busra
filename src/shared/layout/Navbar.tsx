@@ -3,7 +3,7 @@
 import React, { useState, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Search, Menu, X, ChevronDown, GraduationCap, FileText, Newspaper } from "lucide-react";
+import { Search, Menu, X, ChevronDown, GraduationCap, FileText, Newspaper, Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 // PHASE 7 SEO UPDATE: Sınıf objelerine SEO landing route'ları (slug) eklendi.
@@ -134,6 +134,13 @@ export default function Navbar() {
             </Link>
 
             <Link
+              href="/destek-ol"
+              className="inline-flex items-center gap-1 text-gray-600 transition-colors hover:text-[#e11d48] text-sm font-medium"
+            >
+              <Heart size={15} aria-hidden="true" /> Destek Ol
+            </Link>
+
+            <Link
               href="/materyal-ekle"
               className="bg-[#e11d48] text-white px-5 py-2.5 rounded-full font-semibold text-sm hover:bg-[#be123c] transition-all shadow-sm flex items-center gap-1"
             >
@@ -171,6 +178,14 @@ export default function Navbar() {
             className="block px-3 py-2 text-base font-medium text-gray-700 hover:bg-gray-50 rounded-xl"
           >
             Eğitim Haberleri
+          </Link>
+
+          <Link
+            href="/destek-ol"
+            onClick={() => setIsMobileMenuOpen(false)}
+            className="block rounded-xl px-3 py-2 text-base font-semibold text-rose-600 transition-colors hover:bg-rose-50"
+          >
+            Destek Ol
           </Link>
           
           <div className="border-t border-gray-100 pt-2">
