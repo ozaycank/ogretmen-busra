@@ -3,6 +3,7 @@ import { Metadata } from "next";
 import { prisma } from "@/infrastructure/database/prisma";
 import NewsFilter from "@/modules/news/components/NewsFilter";
 import NewsCard from "@/modules/news/components/NewsCard";
+import AdSlot from "@/modules/advertising/components/AdSlot";
 import Pagination from "@/modules/materials/components/Pagination";
 import SkeletonCard from "@/shared/ui/Skeleton";
 import { Newspaper } from "lucide-react";
@@ -11,7 +12,9 @@ import { PostStatus, Prisma } from "@prisma/client";
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<any>;
+  searchParams: Promise<{
+    [key: string]: string | undefined;
+  }>;
 }): Promise<Metadata> {
   const params = await searchParams;
 
@@ -165,16 +168,31 @@ async function NewsList({
   const featuredNews = page === 1 && !search ? news[0] : null;
 
   const regularNews = featuredNews ? news.slice(1) : news;
+  const firstGroupSize = featuredNews ? 4 : 5;
+  const firstRegularNews = regularNews.slice(0, firstGroupSize);
+  const remainingRegularNews = regularNews.slice(firstGroupSize);
 
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {featuredNews && <NewsCard news={featuredNews} featured />}
 
-        {regularNews.map((item) => (
+        {firstRegularNews.map((item) => (
           <NewsCard key={item.id} news={item} />
         ))}
       </div>
+
+      {news.length > 5 && (
+        <AdSlot slot="news-list-after-first-group" />
+      )}
+
+      {remainingRegularNews.length > 0 && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {remainingRegularNews.map((item) => (
+            <NewsCard key={item.id} news={item} />
+          ))}
+        </div>
+      )}
 
       {totalPages > 1 && (
         <Pagination totalPages={totalPages} currentPage={page} />

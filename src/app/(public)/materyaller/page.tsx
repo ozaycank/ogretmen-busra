@@ -15,6 +15,7 @@ import SubjectFilterBar from "@/modules/materials/components/SubjectFilterBar";
 import Pagination from "@/modules/materials/components/Pagination";
 
 import FavoritesLink from "@/modules/favorites/components/FavoritesLink";
+import AdSlot from "@/modules/advertising/components/AdSlot";
 
 import SkeletonCard from "@/shared/ui/Skeleton";
 
@@ -147,13 +148,27 @@ async function MaterialList({
     );
   }
 
+  const firstGroup = items.slice(0, 6);
+  const remainingItems = items.slice(6);
+
   return (
     <>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {items.map((material) => (
+        {firstGroup.map((material) => (
           <MaterialCard key={material.id} material={material} />
         ))}
       </div>
+
+      {remainingItems.length > 0 && (
+        <>
+          <AdSlot slot="materials-after-six" />
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {remainingItems.map((material) => (
+              <MaterialCard key={material.id} material={material} />
+            ))}
+          </div>
+        </>
+      )}
 
       <Pagination totalPages={totalPages} currentPage={page} />
     </>

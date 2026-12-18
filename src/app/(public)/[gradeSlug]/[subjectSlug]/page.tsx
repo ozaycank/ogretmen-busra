@@ -5,6 +5,7 @@ import { prisma } from "@/infrastructure/database/prisma";
 import { SubjectType, FileStatus } from "@prisma/client";
 import { ChevronRight, FileText } from "lucide-react";
 import MaterialCard from "@/modules/materials/components/MaterialCard";
+import AdSlot from "@/modules/advertising/components/AdSlot";
 import { formatSubject } from "@/shared/constants/curriculum";
 
 // Tek Source of Truth'u (Faz 4 dosyasından) İçeri Aktarıyoruz
@@ -183,11 +184,22 @@ export default async function SubjectLandingPage({
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {materials.map((m) => (
+            {materials.slice(0, 6).map((m) => (
               // FIX 2: Type Masking kaldırıldı.
               <MaterialCard key={m.id} material={m} />
             ))}
           </div>
+
+          {materials.length > 6 && (
+            <>
+              <AdSlot slot="subject-after-six" />
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {materials.slice(6).map((m) => (
+                  <MaterialCard key={m.id} material={m} />
+                ))}
+              </div>
+            </>
+          )}
 
           <div className="mt-8 text-center">
              <Link 
