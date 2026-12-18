@@ -18,7 +18,8 @@ export default function robots(): MetadataRoute.Robots {
                 "/3-sinif",
                 "/4-sinif",
                 "/okul-oncesi",
-                "/genel-materyaller"
+                "/genel-materyaller",
+                "/destek-ol",
             ],
             disallow: [
                 "/admin/",

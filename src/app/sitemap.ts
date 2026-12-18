@@ -19,7 +19,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         "/sss",
         "/gizlilik",
         "/cerezler",
-        "/kullanim-kosullari"
+        "/kullanim-kosullari",
+        "/destek-ol",
     ];
 
     staticRoutes.forEach((route) => {
