@@ -6,6 +6,7 @@ import { prisma } from "@/infrastructure/database/prisma";
 import { PostStatus } from "@prisma/client";
 import { ChevronRight, Calendar, Eye, Clock, Share2 } from "lucide-react";
 import NewsCard from "@/modules/news/components/NewsCard";
+import AdSlot from "@/modules/advertising/components/AdSlot";
 import SkeletonCard from "@/shared/ui/Skeleton";
 import {
   createNewsExcerpt,
@@ -342,6 +343,8 @@ export default async function NewsDetailPage({
             </a>
           </div>
         </div>
+
+        <AdSlot slot="news-detail-before-related" />
 
         <section className="pt-12 border-t border-slate-100">
           <div className="flex justify-between items-end mb-8">

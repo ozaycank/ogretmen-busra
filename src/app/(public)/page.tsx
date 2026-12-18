@@ -8,6 +8,7 @@ import CategorySection from "@/modules/home/components/CategorySection";
 import LatestMaterials from "@/modules/home/components/LatestMaterials";
 
 import NewsSection from "@/modules/news/components/NewsSection";
+import AdSlot from "@/modules/advertising/components/AdSlot";
 
 import SkeletonCard from "@/shared/ui/Skeleton";
 
@@ -155,6 +156,7 @@ export default function HomePage() {
           >
             <LatestMaterials />
           </Suspense>
+          <AdSlot slot="home-after-latest-materials" className="w-full" />
         </section>
 
         <section className="space-y-8">

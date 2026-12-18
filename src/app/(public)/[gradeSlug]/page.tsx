@@ -5,6 +5,7 @@ import { prisma } from "@/infrastructure/database/prisma";
 import { GradeLevel, SubjectType, FileStatus } from "@prisma/client";
 import { ChevronRight, FileText, SearchX } from "lucide-react";
 import MaterialCard from "@/modules/materials/components/MaterialCard";
+import AdSlot from "@/modules/advertising/components/AdSlot";
 import { formatSubject } from "@/shared/constants/curriculum";
 
 // =====================================================================
@@ -231,12 +232,25 @@ export default async function GradeLandingPage({ params }: { params: Promise<{ g
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {materials.map((m) => (
-                // FIX 2: slug: m.slug ?? "" gibi masking'ler kaldırıldı. Prisma contract'ına tam güvenildi.
-                <MaterialCard key={m.id} material={m} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {materials.slice(0, 6).map((m) => (
+                  // FIX 2: slug: m.slug ?? "" gibi masking'ler kaldırıldı. Prisma contract'ına tam güvenildi.
+                  <MaterialCard key={m.id} material={m} />
+                ))}
+              </div>
+
+              {materials.length > 6 && (
+                <>
+                  <AdSlot slot="grade-after-six" />
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {materials.slice(6).map((m) => (
+                      <MaterialCard key={m.id} material={m} />
+                    ))}
+                  </div>
+                </>
+              )}
+            </>
           )}
         </section>
 
