@@ -1,9 +1,16 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 
 import {
   AD_SLOT_CONFIG,
+  ADSENSE_PUBLISHER_ID,
+  hasValidSponsor,
+  isAdSenseEnabled,
   type AdSlotId,
 } from "@/modules/advertising/config/ad-slots";
+import { useCookieConsent } from "@/shared/providers/CookieProvider";
 
 interface AdSlotProps {
   slot: AdSlotId;
@@ -11,54 +18,117 @@ interface AdSlotProps {
 }
 
 /**
- * Merkezi sponsor banner bileşeni.
+ * Merkezi reklam bileşeni.
  *
- * Sponsor yapılandırması etkin değilse hiçbir HTML üretmez.
- * Görsel yolları public/ altındaki yerel dosyalara yönelmelidir.
- * AdSense entegrasyonu Faz 3'te bu bileşene eklenecektir.
+ * 1. Doğrudan sponsor bannerı etkinse öncelikli olarak gösterilir.
+ * 2. Sponsor yoksa; AdSense yayıncı ID, ilgili slot ID ve kullanıcı rızası
+ *    tamamsa CLS korumalı Google AdSense birimi gösterilir.
+ * 3. Koşullar sağlanmıyorsa hiçbir HTML üretmez.
  */
 export default function AdSlot({ slot, className = "my-8" }: AdSlotProps) {
+  const { preferences, isLoaded } = useCookieConsent();
+  const insRef = useRef<HTMLModElement | null>(null);
+  const hasPushedRef = useRef(false);
+
   const configuration = AD_SLOT_CONFIG[slot];
-  const sponsor = configuration.sponsor;
+  const activeSponsor =
+    configuration.enabled && hasValidSponsor(configuration.sponsor)
+      ? configuration.sponsor
+      : null;
 
-  if (!configuration.enabled || !sponsor) {
-    return null;
-  }
+  const publisherId = ADSENSE_PUBLISHER_ID;
+  const adsenseSlotId = configuration.allowAdSense
+    ? configuration.adsenseSlotId
+    : null;
 
-  // Konfigürasyon hatalarında dış bağlantı veya belirsiz görsel kaynağı üretme.
-  const hasSafeHref = sponsor.href.startsWith("https://");
-  const hasSafeImagePath =
-    sponsor.imageSrc.startsWith("/") && !sponsor.imageSrc.startsWith("//");
+  const shouldRenderAdSense =
+    !activeSponsor &&
+    isLoaded &&
+    preferences.marketing &&
+    isAdSenseEnabled() &&
+    publisherId !== null &&
+    adsenseSlotId !== null;
 
-  if (!hasSafeHref || !hasSafeImagePath) {
-    return null;
-  }
+  useEffect(() => {
+    if (!shouldRenderAdSense) {
+      hasPushedRef.current = false;
+      return;
+    }
 
-  return (
-    <aside
-      aria-label={`${sponsor.advertiserName} sponsorlu reklam alanı`}
-      className={`${className} w-full rounded-2xl border border-slate-200 bg-white p-3 shadow-sm`}
-    >
-      <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
-        Sponsorlu içerik
-      </p>
+    if (hasPushedRef.current || !insRef.current) {
+      return;
+    }
 
-      <a
-        href={sponsor.href}
-        target="_blank"
-        rel="sponsored noopener noreferrer"
-        aria-label={`${sponsor.advertiserName} web sitesini yeni sekmede aç`}
-        className="block overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
+    if (insRef.current.getAttribute("data-adsbygoogle-status")) {
+      hasPushedRef.current = true;
+      return;
+    }
+
+    try {
+      const queue = (window.adsbygoogle = window.adsbygoogle || []);
+      queue.requestNonPersonalizedAds = 1;
+      queue.pauseAdRequests = 0;
+      queue.push({});
+      hasPushedRef.current = true;
+    } catch {
+      // AdSense betiği reklam engelleyici veya ağ nedeniyle yüklenemezse akışı bozma.
+    }
+  }, [shouldRenderAdSense, adsenseSlotId]);
+
+  if (activeSponsor) {
+    return (
+      <aside
+        aria-label={`${activeSponsor.advertiserName} sponsorlu reklam alanı`}
+        className={`${className} w-full rounded-2xl border border-slate-200 bg-white p-3 shadow-sm`}
       >
-        <Image
-          src={sponsor.imageSrc}
-          alt={sponsor.imageAlt}
-          width={1200}
-          height={300}
-          sizes="(max-width: 768px) 100vw, 1152px"
-          className="h-auto w-full object-contain"
-        />
-      </a>
-    </aside>
-  );
+        <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+          Sponsorlu içerik
+        </p>
+
+        <a
+          href={activeSponsor.href}
+          target="_blank"
+          rel="sponsored noopener noreferrer"
+          aria-label={`${activeSponsor.advertiserName} web sitesini yeni sekmede aç`}
+          className="block overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2"
+        >
+          <Image
+            src={activeSponsor.imageSrc}
+            alt={activeSponsor.imageAlt}
+            width={1200}
+            height={300}
+            sizes="(max-width: 768px) 100vw, 1152px"
+            className="h-auto w-full object-contain"
+          />
+        </a>
+      </aside>
+    );
+  }
+
+  if (shouldRenderAdSense && publisherId && adsenseSlotId) {
+    return (
+      <aside
+        aria-label="Reklam alanı"
+        className={`${className} w-full rounded-2xl border border-slate-200 bg-white p-3 shadow-sm print:hidden`}
+      >
+        <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
+          Reklam
+        </p>
+
+        <div className="mx-auto flex min-h-[120px] w-full items-center justify-center overflow-hidden rounded-xl bg-slate-50/70 sm:min-h-[250px]">
+          <ins
+            ref={insRef}
+            className="adsbygoogle block w-full"
+            style={{ display: "block" }}
+            data-ad-client={publisherId}
+            data-ad-slot={adsenseSlotId}
+            data-ad-format="auto"
+            data-full-width-responsive="true"
+          />
+        </div>
+      </aside>
+    );
+  }
+
+  return null;
 }
