@@ -21,18 +21,18 @@ const POLICY_SECTIONS = [
   { id: "veri-sorumlusu", title: "2. Veri Sorumlusu" },
   { id: "toplanan-veriler", title: "3. Toplanan Bilgiler" },
   { id: "kullanici-icerikleri", title: "4. Kullanıcı İçerikleri (Upload)" },
-  { id: "cerezler-izleme", title: "5. Çerezler ve İzleme (Turnstile)" },
+  { id: "cerezler-izleme", title: "5. Çerezler, Analiz ve Reklam Tercihleri" },
   { id: "kimlik-dogrulama", title: "6. Kimlik Doğrulama Verileri" },
   { id: "log-kayitlari", title: "7. İndirme ve Etkinlik Logları" },
   { id: "veri-saklama", title: "8. Veri Saklama ve İmha" },
-  { id: "ucuncu-taraflar", title: "9. Üçüncü Taraf Servisler (Cloudflare)" },
+  { id: "ucuncu-taraflar", title: "9. Üçüncü Taraf Servisler" },
   { id: "kullanici-haklari", title: "10. Kullanıcı Hakları (KVKK & GDPR)" },
   { id: "veri-silme", title: "11. Veri Silme Talepleri" },
   { id: "iletisim", title: "12. İletişim" },
 ];
 
 export default function PrivacyPolicyPage() {
-  const lastUpdated = "1 Haziran 2026"; // Statik veya build-time değişken
+  const lastUpdated = "21 Aralık 2026"; // Statik veya build-time değişken
 
   // JSON-LD Zengin Sonuç Şeması (Breadcrumb ve WebPage)
   const jsonLd = {
@@ -43,7 +43,7 @@ export default function PrivacyPolicyPage() {
         "@id": "https://ogretmenbusra.com/gizlilik",
         "url": "https://ogretmenbusra.com/gizlilik",
         "name": "Gizlilik Politikası | Büşra Öğretmen",
-        "dateModified": new Date("2026-06-01").toISOString(),
+        "dateModified": new Date("2026-12-21").toISOString(),
       },
       {
         "@type": "BreadcrumbList",
@@ -60,7 +60,6 @@ export default function PrivacyPolicyPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       <div className="max-w-7xl mx-auto pb-16 pt-8">
-        
         {/* Başlık ve Navigasyon Alanı */}
         <header className="mb-12 print:mb-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 print:hidden">
@@ -84,7 +83,6 @@ export default function PrivacyPolicyPage() {
         </header>
 
         <div className="flex flex-col lg:flex-row gap-10 items-start">
-          
           {/* Sol: İçindekiler Menüsü (Genişlik Optimize Edildi, Taşma Önlendi) */}
           <aside className="w-full lg:w-72 xl:w-80 flex-shrink-0 print:hidden">
             <div className="bg-white border border-slate-100 rounded-3xl p-5 shadow-sm sticky top-24">
@@ -110,10 +108,9 @@ export default function PrivacyPolicyPage() {
           {/* Sağ: Politika İçeriği */}
           <main className="flex-1 min-w-0 bg-white border border-slate-100 rounded-[2.5rem] p-8 md:p-12 shadow-sm print:border-none print:shadow-none print:p-0">
             <div className="prose prose-slate max-w-none prose-headings:font-black prose-headings:text-slate-900 prose-p:text-slate-600 prose-p:leading-relaxed prose-a:text-sky-600 prose-li:text-slate-600">
-              
               <PolicySection id="giris" title="1. Giriş ve Kapsam">
                 <p>
-                  Büşra Öğretmen Eğitim Platformu ("Platform", "Biz"), öğretmenlerin, öğrencilerin ve velilerin ücretsiz eğitim materyallerine erişebildiği ve içerik paylaşabildiği bir sistemdir. Gizliliğinize değer veriyoruz ve kişisel verilerinizi 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") ve Avrupa Birliği Genel Veri Koruma Tüzüğü ("GDPR") standartlarına uygun olarak işliyoruz.
+                  Büşra Öğretmen Eğitim Platformu (&quot;Platform&quot;, &quot;Biz&quot;), öğretmenlerin, öğrencilerin ve velilerin ücretsiz eğitim materyallerine erişebildiği ve içerik paylaşabildiği bir sistemdir. Gizliliğinize değer veriyoruz ve kişisel verilerinizi 6698 sayılı Kişisel Verilerin Korunması Kanunu (&quot;KVKK&quot;) ve Avrupa Birliği Genel Veri Koruma Tüzüğü (&quot;GDPR&quot;) standartlarına uygun olarak işliyoruz.
                 </p>
                 <p>
                   Bu Gizlilik Politikası, platformumuzu (ogretmenbusra.com) ziyaret ettiğinizde, üye olduğunuzda veya materyal yüklediğinizde kişisel verilerinizin nasıl toplandığını, kullanıldığını ve korunduğunu açıklamaktadır.
@@ -122,7 +119,7 @@ export default function PrivacyPolicyPage() {
 
               <PolicySection id="veri-sorumlusu" title="2. Veri Sorumlusu">
                 <p>
-                  KVKK uyarınca "Veri Sorumlusu" sıfatıyla Büşra Öğretmen platformu yönetimi, kişisel verilerinizi bu politikada açıklanan amaçlar doğrultusunda işlemektedir. Bizimle iletişime geçmek için iletişim sayfamızı kullanabilir veya <strong>iletisim@ogretmenbusra.com</strong> adresine e-posta gönderebilirsiniz.
+                  KVKK uyarınca &quot;Veri Sorumlusu&quot; sıfatıyla Büşra Öğretmen platformu yönetimi, kişisel verilerinizi bu politikada açıklanan amaçlar doğrultusunda işlemektedir. Bizimle iletişime geçmek için iletişim sayfamızı kullanabilir veya <strong>iletisim@ogretmenbusra.com</strong> adresine e-posta gönderebilirsiniz.
                 </p>
               </PolicySection>
 
@@ -144,10 +141,19 @@ export default function PrivacyPolicyPage() {
                 </p>
               </PolicySection>
 
-              <PolicySection id="cerezler-izleme" title="5. Çerezler ve İzleme (Turnstile)">
+              <PolicySection id="cerezler-izleme" title="5. Çerezler, Analiz ve Reklam Tercihleri">
                 <p>
-                  Platformumuz, gizliliğinizi ihlal eden reklam veya pazarlama çerezleri <strong>kullanmamaktadır.</strong> Sadece sistemin güvenli çalışması için zorunlu çerezler kullanılır. 
-                  Ayrıca bot saldırılarını ve spam yüklemeleri engellemek amacıyla gizlilik odaklı <strong>Cloudflare Turnstile</strong> teknolojisi kullanılmaktadır. Turnstile, reCAPTCHA'nın aksine kullanıcıların kişisel verilerini sömürmez.
+                  Platformumuzun güvenli çalışması, oturum yönetimi ve bot saldırılarının engellenmesi (<strong>Cloudflare Turnstile</strong>) için zorunlu çerezler kullanılmaktadır.
+                </p>
+                <p>
+                  Zorunlu olmayan <strong>Analiz (Google Analytics)</strong> ve <strong>Reklam (Google AdSense)</strong> çerezleri varsayılan olarak kapalıdır ve yalnızca açık rızanızı vermeniz halinde yüklenir. Platformumuz okul öncesi ve ilkokul düzeyinde eğitim materyalleri sunduğundan, çocuk kullanıcıların gizliliğini korumak amacıyla reklam gösterimlerinde varsayılan olarak <strong>kişiselleştirilmemiş reklam</strong> modu uygulanır ve çocuklara yönelik profilleme yapılmaz.
+                </p>
+                <p>
+                  Çerez tercihlerinizi dilediğiniz zaman{" "}
+                  <Link href="/cerezler" className="font-semibold text-sky-600 hover:underline">
+                    Çerez Tercihleri
+                  </Link>{" "}
+                  sayfasından güncelleyebilir veya verdiğiniz onayı geri çekebilirsiniz.
                 </p>
               </PolicySection>
 
@@ -171,16 +177,18 @@ export default function PrivacyPolicyPage() {
 
               <PolicySection id="ucuncu-taraflar" title="9. Üçüncü Taraf Servisler">
                 <p>
-                  Verilerinizi asla reklam ajanslarına veya veri tüccarlarına <strong>satmıyoruz.</strong> Ancak platformun çalışması için bazı güvenilir altyapı sağlayıcılarıyla çalışıyoruz:
+                  Verilerinizi asla veri tüccarlarına <strong>satmıyoruz.</strong> Ancak platformun güvenli çalışması ve yalnızca açık rızanızın bulunması halinde analiz/reklam süreçlerinin yürütülmesi için aşağıdaki servis sağlayıcılarıyla çalışıyoruz:
                 </p>
                 <ul>
                   <li><strong>Cloudflare:</strong> CDN (İçerik Dağıtım Ağı), DDoS koruması, Turnstile bot koruması ve R2 dosya depolama hizmetleri.</li>
                   <li><strong>PostgreSQL Veritabanı Sağlayıcısı:</strong> Şifrelenmiş (encrypted at rest) veritabanı altyapısı.</li>
+                  <li><strong>Google Analytics (Yalnızca açık rıza halinde):</strong> Platform trafiğini ve materyal kullanım istatistiklerini topluca analiz etmek için kullanılır.</li>
+                  <li><strong>Google AdSense (Yalnızca açık rıza halinde):</strong> Ücretsiz eğitim içeriklerinin sürdürülebilirliği amacıyla kişiselleştirilmemiş reklam gösterimi için kullanılır.</li>
                 </ul>
               </PolicySection>
 
               <PolicySection id="kullanici-haklari" title="10. Kullanıcı Hakları (KVKK & GDPR)">
-                <p>KVKK'nın 11. maddesi ve GDPR uyarınca aşağıdaki haklara sahipsiniz:</p>
+                <p>KVKK&apos;nın 11. maddesi ve GDPR uyarınca aşağıdaki haklara sahipsiniz:</p>
                 <ul>
                   <li>Kişisel verilerinizin işlenip işlenmediğini öğrenme,</li>
                   <li>İşlenmişse buna ilişkin bilgi talep etme,</li>
@@ -205,7 +213,6 @@ export default function PrivacyPolicyPage() {
                   <a href="mailto:iletisim@ogretmenbusra.com" className="text-sky-600 font-bold m-0 hover:underline">iletisim@ogretmenbusra.com</a>
                 </div>
               </PolicySection>
-
             </div>
           </main>
         </div>

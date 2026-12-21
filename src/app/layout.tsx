@@ -4,8 +4,10 @@ import "./globals.css";
 
 import Navbar from "@/shared/layout/Navbar";
 import Footer from "@/shared/layout/Footer";
+import CookieConsentBanner from "@/shared/layout/CookieConsentBanner";
 import { CookieProvider } from "@/shared/providers/CookieProvider";
 import AnalyticsWrapper from "@/shared/providers/AnalyticsWrapper";
+import AdSenseLoader from "@/modules/advertising/components/AdSenseLoader";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -29,14 +31,17 @@ export default function RootLayout({
         <CookieProvider>
           {/* Sadece Analytics izni (cookie.analytics === true) verildiğinde GA4 scriptini basar */}
           <AnalyticsWrapper />
-          
+          {/* Sadece Reklam izni (cookie.marketing === true) ve geçerli yayıncı ID varsa AdSense scriptini basar */}
+          <AdSenseLoader />
+
           <Navbar />
-          
+
           <main className="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             {children}
           </main>
-          
+
           <Footer />
+          <CookieConsentBanner />
         </CookieProvider>
       </body>
     </html>
