@@ -1,18 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, HeartHandshake, Mail, Sparkles } from "lucide-react";
+import {
+  ArrowUpRight,
+  Building2,
+  CheckCircle2,
+  HeartHandshake,
+  LayoutGrid,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+
+import { getAdSlotCatalog } from "@/modules/advertising/config/ad-slots";
 
 export const metadata: Metadata = {
   title: "Destek Verenler | Büşra Öğretmen",
   description:
-    "Büşra Öğretmen'e destek veren eğitim platformlarını ve ücretsiz eğitim kaynakları sunan siteleri keşfedin.",
+    "Büşra Öğretmen'e destek veren eğitim platformlarını keşfedin ve kurumsal sponsorluk ile ticari iş birliği ilkelerimizi inceleyin.",
   alternates: {
     canonical: "https://www.ogretmenbusra.com/destek-verenler",
   },
   openGraph: {
     title: "Destek Verenler | Büşra Öğretmen",
     description:
-      "Büşra Öğretmen'e destek veren ve eğitimde ücretsiz paylaşım kültürüne katkı sağlayan platformlar.",
+      "Büşra Öğretmen'e destek veren ücretsiz eğitim platformları ve kurumsal sponsorluk iş birliği imkanları.",
     url: "https://www.ogretmenbusra.com/destek-verenler",
     siteName: "Büşra Öğretmen",
     type: "website",
@@ -70,6 +81,13 @@ const SUPPORTERS: Supporter[] = [
   },
 ];
 
+const SPONSORSHIP_PRINCIPLES = [
+  "Tüm ticari banner ve marka iş birlikleri açıkça \"Sponsorlu içerik\" etiketiyle yayınlanır.",
+  "Yalnızca eğitim odaklı, öğretmen, veli ve öğrenciler için güvenli yayınevleri ve markalar değerlendirilir.",
+  "PDF önizleme, indirme butonu, materyal detay ve iletişim sayfaları kesinlikle reklamsız tutulur.",
+  "Açılır pencere (popup), tam ekran reklam veya kullanıcı deneyimini kesintiye uğratan formatlar kullanılmaz.",
+] as const;
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "ItemList",
@@ -85,6 +103,8 @@ const jsonLd = {
 };
 
 export default function SupportersPage() {
+  const adSlotCatalog = getAdSlotCatalog();
+
   return (
     <>
       <script
@@ -237,8 +257,113 @@ export default function SupportersPage() {
           </div>
         </section>
 
+        {/* Kurumsal İş Birliği ve Sponsorluk */}
+        <section
+          id="kurumsal-sponsorluk"
+          aria-labelledby="sponsorship-heading"
+          className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8"
+        >
+          <div className="rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-10">
+            <div className="max-w-3xl">
+              <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-rose-200 bg-rose-50 px-4 py-1.5 text-sm font-semibold text-rose-700">
+                <Building2 size={16} aria-hidden="true" />
+                Ticari iş birliği ve sponsorluk
+              </div>
+
+              <h2
+                id="sponsorship-heading"
+                className="text-2xl font-black tracking-tight text-slate-900 sm:text-3xl"
+              >
+                Kurumsal Sponsorluk ve Banner İş Birlikleri
+              </h2>
+
+              <p className="mt-3 leading-7 text-slate-600">
+                Yukarıdaki ücretsiz eğitim dayanışmasından ayrı olarak;
+                yayınevleri, eğitim teknolojisi girişimleri, kırtasiye markaları
+                ve eğitim kurumları için şeffaf ve kullanıcı dostu doğrudan
+                banner yerleşimleri sunuyoruz.
+              </p>
+            </div>
+
+            <div className="mt-8 grid gap-6 lg:grid-cols-2">
+              {/* İlkeler */}
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-6">
+                <div className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+                  <ShieldCheck
+                    size={19}
+                    className="text-sky-600"
+                    aria-hidden="true"
+                  />
+                  Yayın ve Şeffaflık İlkelerimiz
+                </div>
+
+                <ul className="space-y-3 text-sm leading-6 text-slate-600">
+                  {SPONSORSHIP_PRINCIPLES.map((principle) => (
+                    <li key={principle} className="flex items-start gap-2.5">
+                      <CheckCircle2
+                        size={17}
+                        className="mt-0.5 shrink-0 text-emerald-600"
+                        aria-hidden="true"
+                      />
+                      <span>{principle}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Yerleşimler */}
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-6">
+                <div className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
+                  <LayoutGrid
+                    size={19}
+                    className="text-rose-600"
+                    aria-hidden="true"
+                  />
+                  Uygun Sponsor Banner Alanları
+                </div>
+
+                <ul className="space-y-3 text-sm">
+                  {adSlotCatalog.map((slot) => (
+                    <li
+                      key={slot.id}
+                      className="rounded-xl border border-slate-200/80 bg-white px-4 py-3"
+                    >
+                      <p className="font-bold text-slate-900">{slot.label}</p>
+                      <p className="mt-0.5 text-slate-600">{slot.placement}</p>
+                      <p className="mt-1 text-xs font-medium text-slate-500">
+                        Önerilen boyut: {slot.recommendedDimensions}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-col justify-between gap-5 rounded-2xl border border-rose-100 bg-rose-50/50 p-6 sm:flex-row sm:items-center">
+              <div className="max-w-2xl">
+                <h3 className="text-lg font-bold text-slate-900">
+                  Markanızla ücretsiz eğitime destek olmak ister misiniz?
+                </h3>
+                <p className="mt-1 text-sm leading-6 text-slate-600">
+                  Kurum bilgileriniz, ilgilendiğiniz yerleşim alanı ve hedef
+                  yayın sürenizle iletişim formumuz üzerinden doğrudan başvuru
+                  yapabilirsiniz.
+                </p>
+              </div>
+
+              <Link
+                href="/iletisim?konu=sponsorluk"
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-[#e11d48] px-6 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#be123c] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2"
+              >
+                Sponsorluk başvurusu yap
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
         {/* İletişim CTA */}
-        <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+        <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8 lg:pb-20">
           <div className="flex flex-col justify-between gap-7 rounded-3xl border border-slate-200 bg-white p-7 shadow-sm sm:p-9 lg:flex-row lg:items-center">
             <div className="max-w-2xl">
               <div className="mb-3 flex items-center gap-2 font-semibold text-sky-700">
@@ -258,10 +383,10 @@ export default function SupportersPage() {
             </div>
 
             <Link
-              href="/iletisim"
+              href="/iletisim?konu=dayanisma"
               className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2"
             >
-              İletişime geç
+              Dayanışma için iletişime geç
               <ArrowUpRight size={17} aria-hidden="true" />
             </Link>
           </div>
