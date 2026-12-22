@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { GradeLevel, ContentCategory, SubjectType } from "@prisma/client";
+import {
+    GradeLevel,
+    ContentCategory,
+    SubjectType,
+    FileStatus,
+} from "@prisma/client";
 
 export const createMaterialSchema = z.object({
     title: z.string().min(5, "Title is too short").max(150, "Title is too long"),
@@ -21,3 +26,30 @@ export const getMaterialsQuerySchema = z.object({
     category: z.nativeEnum(ContentCategory).optional().catch(undefined),
     search: z.string().optional().catch(undefined),
 });
+
+export const adminUpdateMaterialSchema = z.object({
+    title: z
+        .string()
+        .trim()
+        .min(5, "Başlık en az 5 karakter olmalıdır.")
+        .max(150, "Başlık en fazla 150 karakter olabilir."),
+    description: z
+        .string()
+        .trim()
+        .max(500, "Açıklama en fazla 500 karakter olabilir.")
+        .optional()
+        .nullable()
+        .transform((val) => (val && val.length > 0 ? val : null)),
+    authorName: z
+        .string()
+        .trim()
+        .min(2, "Yazar adı en az 2 karakter olmalıdır.")
+        .max(100, "Yazar adı en fazla 100 karakter olabilir."),
+    grade: z.nativeEnum(GradeLevel, { message: "Geçersiz sınıf seçimi." }),
+    subject: z.nativeEnum(SubjectType, { message: "Geçersiz ders seçimi." }),
+    category: z.nativeEnum(ContentCategory, { message: "Geçersiz kategori seçimi." }),
+    status: z.nativeEnum(FileStatus, { message: "Geçersiz durum seçimi." }),
+});
+
+export type AdminUpdateMaterialInput = z.input<typeof adminUpdateMaterialSchema>;
+export type AdminUpdateMaterialData = z.infer<typeof adminUpdateMaterialSchema>;
