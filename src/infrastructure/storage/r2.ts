@@ -1,4 +1,8 @@
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+    S3Client,
+    PutObjectCommand,
+    DeleteObjectCommand,
+} from "@aws-sdk/client-s3";
 
 // Global Singleton Instance for S3Client (Vercel Serverless Memory Optimization)
 const globalForS3 = globalThis as unknown as { s3Client: S3Client | undefined };
@@ -20,10 +24,10 @@ if (process.env.NODE_ENV !== "production") {
 
 /**
  * Buffer verisini Cloudflare R2'ye yükler.
- * UYARI: Bu metod yalnızca Vercel 4.5MB Payload limitinin altındaki 
+ * UYARI: Bu metod yalnızca Vercel 4.5MB Payload limitinin altındaki
  * küçük dosyalar (Örn: Profil resmi, Thumbnail) için kullanılmalıdır.
  * Büyük dosyalar Presigned URL akışı ile yüklenmelidir.
- * * @param fileBuffer Yüklenecek dosyanın buffer verisi
+ * @param fileBuffer Yüklenecek dosyanın buffer verisi
  * @param fileName Özgünleştirilmiş dosya adı
  * @param contentType Dosyanın MIME tipi
  * @returns Yüklenen dosyanın public URL'i
@@ -42,4 +46,24 @@ export async function uploadToR2(fileBuffer: Buffer, fileName: string, contentTy
     await s3Client.send(command);
 
     return `${publicDomain}/${fileName}`;
+}
+
+/**
+ * Yalnızca verilen tekil fileKey nesnesini Cloudflare R2 kovasından siler.
+ * Boş anahtar veya eksik kova yapılandırmasında işlem yapmaz.
+ */
+export async function deleteFromR2(fileKey: string): Promise<void> {
+    const trimmedKey = fileKey.trim();
+    const bucketName = process.env.R2_BUCKET_NAME;
+
+    if (!trimmedKey || !bucketName) {
+        return;
+    }
+
+    const command = new DeleteObjectCommand({
+        Bucket: bucketName,
+        Key: trimmedKey,
+    });
+
+    await s3Client.send(command);
 }
