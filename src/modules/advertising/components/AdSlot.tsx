@@ -6,7 +6,7 @@ import Image from "next/image";
 import {
   AD_SLOT_CONFIG,
   ADSENSE_PUBLISHER_ID,
-  hasValidSponsor,
+  getActiveSponsor,
   isAdSenseEnabled,
   type AdSlotId,
 } from "@/modules/advertising/config/ad-slots";
@@ -20,7 +20,7 @@ interface AdSlotProps {
 /**
  * Merkezi reklam bileşeni.
  *
- * 1. Doğrudan sponsor bannerı etkinse öncelikli olarak gösterilir.
+ * 1. Doğrudan sponsor bannerı etkin ve yayın takvimi içindeyse öncelikli olarak gösterilir.
  * 2. Sponsor yoksa; AdSense yayıncı ID, ilgili slot ID ve kullanıcı rızası
  *    tamamsa CLS korumalı Google AdSense birimi gösterilir.
  * 3. Koşullar sağlanmıyorsa hiçbir HTML üretmez.
@@ -31,10 +31,7 @@ export default function AdSlot({ slot, className = "my-8" }: AdSlotProps) {
   const hasPushedRef = useRef(false);
 
   const configuration = AD_SLOT_CONFIG[slot];
-  const activeSponsor =
-    configuration.enabled && hasValidSponsor(configuration.sponsor)
-      ? configuration.sponsor
-      : null;
+  const activeSponsor = getActiveSponsor(slot);
 
   const publisherId = ADSENSE_PUBLISHER_ID;
   const adsenseSlotId = configuration.allowAdSense
@@ -79,7 +76,7 @@ export default function AdSlot({ slot, className = "my-8" }: AdSlotProps) {
     return (
       <aside
         aria-label={`${activeSponsor.advertiserName} sponsorlu reklam alanı`}
-        className={`${className} w-full rounded-2xl border border-slate-200 bg-white p-3 shadow-sm`}
+        className={`${className} w-full rounded-2xl border border-slate-200 bg-white p-3 shadow-sm print:hidden`}
       >
         <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">
           Sponsorlu içerik

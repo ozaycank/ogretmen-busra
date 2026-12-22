@@ -179,7 +179,7 @@ export default function SupportPage() {
               yardımcı olabilirsiniz.
             </p>
             <Link
-              href="/iletisim"
+              href="/iletisim?konu=geri-bildirim"
               className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-sky-600 transition-colors hover:text-sky-700"
             >
               Görüşünüzü iletin <ArrowRight size={16} aria-hidden="true" />
@@ -197,7 +197,7 @@ export default function SupportPage() {
               paylaşabilir.
             </p>
             <Link
-              href="/iletisim"
+              href="/iletisim?konu=sponsorluk"
               className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-sky-600 transition-colors hover:text-sky-700"
             >
               İş birliği için iletişim <ArrowRight size={16} aria-hidden="true" />
