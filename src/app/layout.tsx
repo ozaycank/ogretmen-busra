@@ -8,6 +8,8 @@ import CookieConsentBanner from "@/shared/layout/CookieConsentBanner";
 import { CookieProvider } from "@/shared/providers/CookieProvider";
 import AnalyticsWrapper from "@/shared/providers/AnalyticsWrapper";
 import AdSenseLoader from "@/modules/advertising/components/AdSenseLoader";
+import { AdvertisingConfigProvider } from "@/modules/advertising/components/AdvertisingConfigProvider";
+import { getAdvertisingConfig } from "@/modules/advertising/services/advertising.service";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -20,28 +22,32 @@ export const metadata: Metadata = {
   description: "Öğretmenler, öğrenciler ve veliler için ücretsiz etkinlik, ödev, konu anlatımı ve eğitim materyalleri arşivi.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const advertisingConfig = await getAdvertisingConfig();
+
   return (
     <html lang="tr">
       <body className={`${inter.className} min-h-screen flex flex-col bg-slate-50 text-slate-900`}>
         <CookieProvider>
-          {/* Sadece Analytics izni (cookie.analytics === true) verildiğinde GA4 scriptini basar */}
-          <AnalyticsWrapper />
-          {/* Sadece Reklam izni (cookie.marketing === true) ve geçerli yayıncı ID varsa AdSense scriptini basar */}
-          <AdSenseLoader />
+          <AdvertisingConfigProvider config={advertisingConfig}>
+            {/* Sadece Analytics izni (cookie.analytics === true) verildiğinde GA4 scriptini basar */}
+            <AnalyticsWrapper />
+            {/* Sadece Reklam izni (cookie.marketing === true) ve geçerli yayıncı ID varsa AdSense scriptini basar */}
+            <AdSenseLoader />
 
-          <Navbar />
+            <Navbar />
 
-          <main className="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            {children}
-          </main>
+            <main className="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+              {children}
+            </main>
 
-          <Footer />
-          <CookieConsentBanner />
+            <Footer />
+            <CookieConsentBanner />
+          </AdvertisingConfigProvider>
         </CookieProvider>
       </body>
     </html>

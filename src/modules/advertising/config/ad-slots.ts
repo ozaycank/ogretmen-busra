@@ -1,13 +1,13 @@
 /**
- * Faz 2, Faz 3 & Faz 4: Merkezi reklam alanları (Doğrudan Sponsor + Google AdSense).
+ * Faz 2, Faz 3, Faz 4 & Faz 5C: Merkezi reklam alanları (Doğrudan Sponsor + Google AdSense + Admin Yönetimi).
  *
- * Öncelik sırası:
- * 1. Doğrudan sponsor bannerı (enabled === true, sponsor geçerliyse ve yayın tarih aralığındaysa)
+ * Öncelik sırası (varsayılan SPONSOR_FIRST modunda):
+ * 1. Doğrudan sponsor bannerı (slot aktif, sponsor geçerliyse ve yayın tarih aralığındaysa)
  * 2. Google AdSense (NEXT_PUBLIC_ADSENSE_PUBLISHER_ID + ilgili slot ID tanımlıysa ve kullanıcı izni varsa)
  * 3. Hiçbiri etkin değilse reklam alanı gizlenir.
  *
- * Ortam değişkenleri boş bırakıldığında AdSense betiği ve reklam birimleri
- * hiçbir dış istek yapmadan tamamen kapalı kalır.
+ * Veritabanında (SystemSetting) özel bir yapılandırma yoksa bu dosyadaki güvenli
+ * varsayılan değerler (tüm sponsorlar kapalı) devreye girer.
  */
 
 export type AdsByGoogleQueue = Array<Record<string, unknown>> & {
@@ -21,18 +21,37 @@ declare global {
   }
 }
 
-export type AdSlotId =
-  | "home-after-latest-materials"
-  | "materials-after-six"
-  | "news-list-after-first-group"
-  | "news-detail-before-related"
-  | "grade-after-six"
-  | "subject-after-six";
+export const AD_SLOT_IDS = [
+  "home-after-latest-materials",
+  "materials-after-six",
+  "grade-after-six",
+  "subject-after-six",
+  "news-list-after-first-group",
+  "news-detail-before-related",
+] as const;
+
+export type AdSlotId = (typeof AD_SLOT_IDS)[number];
+
+export const AD_DELIVERY_MODES = [
+  "SPONSOR_FIRST",
+  "SPONSOR_ONLY",
+  "ADSENSE_ONLY",
+  "DISABLED",
+] as const;
+
+export type AdDeliveryMode = (typeof AD_DELIVERY_MODES)[number];
+
+export const AD_DELIVERY_MODE_LABELS: Record<AdDeliveryMode, string> = {
+  SPONSOR_FIRST: "Sponsor Öncelikli (Yedek: AdSense)",
+  SPONSOR_ONLY: "Yalnızca Doğrudan Sponsor",
+  ADSENSE_ONLY: "Yalnızca Google AdSense",
+  DISABLED: "Alanı Gizle (Kapalı)",
+};
 
 export interface SponsorCreative {
   advertiserName: string;
   href: `https://${string}`;
-  imageSrc: `/${string}`;
+  imageSrc: string;
   imageAlt: string;
   /** Opsiyonel yayın başlangıç tarihi (ISO-8601, örn. "2026-12-25T00:00:00+03:00") */
   startsAt?: string;
@@ -50,6 +69,16 @@ export interface AdSlotDefinition {
   adsenseSlotId: string | null;
 }
 
+export interface RuntimeAdSlotConfig {
+  enabled: boolean;
+  mode: AdDeliveryMode;
+  sponsor: SponsorCreative | null;
+}
+
+export interface AdvertisingSettingsConfig {
+  slots: Record<AdSlotId, RuntimeAdSlotConfig>;
+}
+
 export interface AdSlotCatalogItem {
   id: AdSlotId;
   label: string;
@@ -57,8 +86,23 @@ export interface AdSlotCatalogItem {
   recommendedDimensions: string;
 }
 
+export type SlotScheduleState =
+  | "DISABLED"
+  | "SPONSOR_LIVE"
+  | "SPONSOR_SCHEDULED"
+  | "SPONSOR_EXPIRED"
+  | "ADSENSE_ONLY"
+  | "NO_CREATIVE";
+
+export interface ResolvedSlotRuntime {
+  activeSponsor: SponsorCreative | null;
+  allowAdSense: boolean;
+  scheduleState: SlotScheduleState;
+}
+
 const ADSENSE_PUBLISHER_ID_PATTERN = /^ca-pub-\d{16}$/;
 const ADSENSE_SLOT_ID_PATTERN = /^\d{6,16}$/;
+const ALLOWED_R2_ORIGIN = "https://r2.ogretmenbusra.com/";
 
 function sanitizePublisherId(raw?: string | null): string | null {
   const value = raw?.trim() ?? "";
@@ -90,6 +134,23 @@ export function getAdSenseAdsTxtLine(
   return `google.com, ${pubId}, DIRECT, f08c47fec0942fa0`;
 }
 
+export function isSafeBannerImageSrc(raw: string): boolean {
+  const value = raw.trim();
+  if (!value || /\s/.test(value)) {
+    return false;
+  }
+
+  if (value.startsWith("/") && !value.startsWith("//")) {
+    return value.length > 1;
+  }
+
+  if (value.startsWith(ALLOWED_R2_ORIGIN)) {
+    return value.length > ALLOWED_R2_ORIGIN.length;
+  }
+
+  return false;
+}
+
 export function hasValidSponsor(
   sponsor: SponsorCreative | null,
 ): sponsor is SponsorCreative {
@@ -99,9 +160,9 @@ export function hasValidSponsor(
 
   const hasName = sponsor.advertiserName.trim().length > 0;
   const hasAlt = sponsor.imageAlt.trim().length > 0;
-  const hasSafeHref = sponsor.href.startsWith("https://");
-  const hasSafeImagePath =
-    sponsor.imageSrc.startsWith("/") && !sponsor.imageSrc.startsWith("//");
+  const hasSafeHref =
+    sponsor.href.startsWith("https://") && sponsor.href.trim().length > 10;
+  const hasSafeImagePath = isSafeBannerImageSrc(sponsor.imageSrc);
 
   return hasName && hasAlt && hasSafeHref && hasSafeImagePath;
 }
@@ -210,10 +271,137 @@ export const AD_SLOT_CONFIG: Record<AdSlotId, AdSlotDefinition> = {
   },
 };
 
+export const DEFAULT_ADVERTISING_CONFIG: AdvertisingSettingsConfig = {
+  slots: {
+    "home-after-latest-materials": {
+      enabled: false,
+      mode: "SPONSOR_FIRST",
+      sponsor: null,
+    },
+    "materials-after-six": {
+      enabled: false,
+      mode: "SPONSOR_FIRST",
+      sponsor: null,
+    },
+    "grade-after-six": {
+      enabled: false,
+      mode: "SPONSOR_FIRST",
+      sponsor: null,
+    },
+    "subject-after-six": {
+      enabled: false,
+      mode: "SPONSOR_FIRST",
+      sponsor: null,
+    },
+    "news-list-after-first-group": {
+      enabled: false,
+      mode: "SPONSOR_FIRST",
+      sponsor: null,
+    },
+    "news-detail-before-related": {
+      enabled: false,
+      mode: "SPONSOR_FIRST",
+      sponsor: null,
+    },
+  },
+};
+
+export function resolveSlotRuntime(
+  slot: AdSlotId,
+  config: AdvertisingSettingsConfig = DEFAULT_ADVERTISING_CONFIG,
+  now: Date = new Date(),
+): ResolvedSlotRuntime {
+  const staticDef = AD_SLOT_CONFIG[slot];
+  const runtimeSlot = config.slots[slot] ?? DEFAULT_ADVERTISING_CONFIG.slots[slot];
+
+  if (runtimeSlot.mode === "DISABLED") {
+    return {
+      activeSponsor: null,
+      allowAdSense: false,
+      scheduleState: "DISABLED",
+    };
+  }
+
+  if (runtimeSlot.mode === "ADSENSE_ONLY") {
+    return {
+      activeSponsor: null,
+      allowAdSense: runtimeSlot.enabled && staticDef.allowAdSense,
+      scheduleState: runtimeSlot.enabled ? "ADSENSE_ONLY" : "DISABLED",
+    };
+  }
+
+  const candidateSponsor = runtimeSlot.sponsor ?? staticDef.sponsor;
+  const allowAdSenseFallback =
+    runtimeSlot.mode === "SPONSOR_FIRST" && staticDef.allowAdSense;
+
+  if (!runtimeSlot.enabled) {
+    return {
+      activeSponsor: null,
+      allowAdSense: allowAdSenseFallback,
+      scheduleState: "DISABLED",
+    };
+  }
+
+  if (!hasValidSponsor(candidateSponsor)) {
+    return {
+      activeSponsor: null,
+      allowAdSense: allowAdSenseFallback,
+      scheduleState: "NO_CREATIVE",
+    };
+  }
+
+  const nowMs = now.getTime();
+  const startMs = candidateSponsor.startsAt
+    ? Date.parse(candidateSponsor.startsAt)
+    : null;
+  const endMs = candidateSponsor.endsAt
+    ? Date.parse(candidateSponsor.endsAt)
+    : null;
+
+  if (
+    (startMs !== null && Number.isNaN(startMs)) ||
+    (endMs !== null && Number.isNaN(endMs)) ||
+    (startMs !== null && endMs !== null && endMs < startMs)
+  ) {
+    return {
+      activeSponsor: null,
+      allowAdSense: allowAdSenseFallback,
+      scheduleState: "NO_CREATIVE",
+    };
+  }
+
+  if (startMs !== null && nowMs < startMs) {
+    return {
+      activeSponsor: null,
+      allowAdSense: allowAdSenseFallback,
+      scheduleState: "SPONSOR_SCHEDULED",
+    };
+  }
+
+  if (endMs !== null && nowMs > endMs) {
+    return {
+      activeSponsor: null,
+      allowAdSense: allowAdSenseFallback,
+      scheduleState: "SPONSOR_EXPIRED",
+    };
+  }
+
+  return {
+    activeSponsor: candidateSponsor,
+    allowAdSense: false,
+    scheduleState: "SPONSOR_LIVE",
+  };
+}
+
 export function getActiveSponsor(
   slot: AdSlotId,
   now: Date = new Date(),
+  config?: AdvertisingSettingsConfig,
 ): SponsorCreative | null {
+  if (config) {
+    return resolveSlotRuntime(slot, config, now).activeSponsor;
+  }
+
   const configuration = AD_SLOT_CONFIG[slot];
   if (!configuration.enabled || !hasValidSponsor(configuration.sponsor)) {
     return null;
@@ -227,12 +415,13 @@ export function getActiveSponsor(
 }
 
 export function getAdSlotCatalog(): AdSlotCatalogItem[] {
-  return (Object.entries(AD_SLOT_CONFIG) as Array<[AdSlotId, AdSlotDefinition]>).map(
-    ([id, definition]) => ({
+  return AD_SLOT_IDS.map((id) => {
+    const definition = AD_SLOT_CONFIG[id];
+    return {
       id,
       label: definition.label,
       placement: definition.placement,
       recommendedDimensions: definition.recommendedDimensions,
-    }),
-  );
+    };
+  });
 }
