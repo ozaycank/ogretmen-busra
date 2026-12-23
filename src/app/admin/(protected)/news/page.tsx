@@ -1,96 +1,180 @@
-import React from "react";
-import { Metadata } from "next";
-import { prisma } from "@/infrastructure/database/prisma";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus, Edit3, Trash2, Globe, Clock } from "lucide-react";
+import type { PostStatus, Prisma } from "@prisma/client";
+import { AlertCircle, Plus } from "lucide-react";
+
+import { prisma } from "@/infrastructure/database/prisma";
+import AdminNewsTable from "@/modules/news/components/AdminNewsTable";
 import NewsEditor from "@/modules/news/components/NewsEditor";
 
 export const metadata: Metadata = {
   title: "Haber Yönetimi | Admin",
 };
 
-export default async function AdminNewsPage({ searchParams }: { searchParams: Promise<{ action?: string }> }) {
-  const { action } = await searchParams;
+const NEWS_PAGE_SIZE = 20;
+const VALID_STATUSES: readonly PostStatus[] = ["DRAFT", "PUBLISHED", "ARCHIVED"];
 
-  // URL'de ?action=new varsa Editör ekranını göster
+function parseStatus(raw?: string): PostStatus | undefined {
+  if (!raw) {
+    return undefined;
+  }
+  const normalized = raw.trim().toUpperCase();
+  return VALID_STATUSES.includes(normalized as PostStatus)
+    ? (normalized as PostStatus)
+    : undefined;
+}
+
+function parsePage(raw?: string): number {
+  if (!raw) {
+    return 1;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+}
+
+export default async function AdminNewsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    action?: string;
+    id?: string;
+    q?: string;
+    status?: string;
+    page?: string;
+  }>;
+}) {
+  const { action, id, q, status, page } = await searchParams;
+
+  // URL'de ?action=new varsa Yeni Haber Editörü
   if (action === "new") {
     return (
       <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Yeni Haber Ekle</h1>
-          <Link href="/admin/news" className="px-5 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-colors">Vazgeç</Link>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">
+            Yeni Haber Ekle
+          </h1>
+          <Link
+            href="/admin/news"
+            className="px-5 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-colors"
+          >
+            Vazgeç
+          </Link>
         </div>
         <NewsEditor />
       </div>
     );
   }
 
+  // URL'de ?action=edit&id=... varsa Mevcut Haberi Düzenleme Editörü
+  if (action === "edit" && id) {
+    const existingNews = await prisma.news.findUnique({
+      where: { id: id.trim() },
+    });
+
+    if (!existingNews) {
+      return (
+        <div className="bg-white border border-slate-200 rounded-3xl p-8 max-w-xl mx-auto text-center space-y-4 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+            <AlertCircle size={24} aria-hidden="true" />
+          </div>
+          <h1 className="text-xl font-black text-slate-900">
+            Haber bulunamadı
+          </h1>
+          <p className="text-sm text-slate-500">
+            Düzenlemek istediğiniz haber silinmiş veya geçersiz bir bağlantıya
+            sahip olabilir.
+          </p>
+          <Link
+            href="/admin/news"
+            className="inline-flex items-center justify-center px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold hover:bg-slate-800 transition-colors"
+          >
+            Haber Listesine Dön
+          </Link>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-black text-slate-900 tracking-tight">
+              Haberi Düzenle
+            </h1>
+            <p className="text-sm text-slate-500 mt-1">{existingNews.title}</p>
+          </div>
+          <Link
+            href="/admin/news"
+            className="px-5 py-2 bg-white border border-slate-200 rounded-xl font-bold text-slate-600 hover:bg-slate-50 transition-colors text-center"
+          >
+            Listeye Dön
+          </Link>
+        </div>
+        <NewsEditor initialData={existingNews} />
+      </div>
+    );
+  }
+
   // Liste Ekranı
+  const queryText = q?.trim() || "";
+  const statusFilter = parseStatus(status);
+  const requestedPage = parsePage(page);
+
+  const whereClause: Prisma.NewsWhereInput = {
+    ...(statusFilter ? { status: statusFilter } : {}),
+    ...(queryText
+      ? {
+          OR: [
+            { title: { contains: queryText, mode: "insensitive" } },
+            { label: { contains: queryText, mode: "insensitive" } },
+            { slug: { contains: queryText, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+
+  const totalCount = await prisma.news.count({ where: whereClause });
+  const totalPages = Math.max(1, Math.ceil(totalCount / NEWS_PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const skip = (currentPage - 1) * NEWS_PAGE_SIZE;
+
   const newsList = await prisma.news.findMany({
+    where: whereClause,
     orderBy: { createdAt: "desc" },
+    skip,
+    take: NEWS_PAGE_SIZE,
   });
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Haber ve Duyurular</h1>
-          <p className="text-slate-500 mt-1">Platformdaki eğitim haberlerini buradan yönetin.</p>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">
+            Haber ve Duyurular
+          </h1>
+          <p className="text-slate-500 mt-1">
+            Platformdaki toplam{" "}
+            <span className="font-bold text-slate-700">{totalCount}</span>{" "}
+            eğitim haberini buradan yönetin.
+          </p>
         </div>
-        <Link href="/admin/news?action=new" className="flex items-center gap-2 px-5 py-2.5 bg-sky-600 text-white rounded-xl font-bold hover:bg-sky-700 transition-colors shadow-sm">
-          <Plus size={20} /> Yeni Ekle
+        <Link
+          href="/admin/news?action=new"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-sky-600 text-white rounded-xl font-bold hover:bg-sky-700 transition-colors shadow-sm"
+        >
+          <Plus size={20} aria-hidden="true" /> Yeni Ekle
         </Link>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden">
-        <table className="w-full text-left border-collapse">
-          <thead>
-            <tr className="bg-slate-50 border-b border-slate-200">
-              <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Haber Başlığı</th>
-              <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Durum</th>
-              <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider">Görüntülenme</th>
-              <th className="p-4 text-xs font-bold text-slate-500 uppercase tracking-wider text-right">İşlemler</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {newsList.map((item) => (
-              <tr key={item.id} className="hover:bg-slate-50 transition-colors group">
-                <td className="p-4">
-                  <p className="font-bold text-slate-900">{item.title}</p>
-                  <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                    <Clock size={12}/> {new Date(item.createdAt).toLocaleDateString("tr-TR")} • {item.label}
-                  </p>
-                </td>
-                <td className="p-4">
-                  {item.status === "PUBLISHED" ? (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold border border-emerald-200"><Globe size={12}/> Yayında</span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-700 text-xs font-bold border border-amber-200"><Clock size={12}/> Taslak</span>
-                  )}
-                </td>
-                <td className="p-4 text-slate-600 font-medium">
-                  {item.viewCount.toLocaleString()}
-                </td>
-                <td className="p-4 text-right">
-                  <div className="flex items-center justify-end gap-2">
-                    {/* Gerçek projede Editör component'ine ID paslanarak Edit sayfası açılır */}
-                    <button className="p-2 text-slate-400 hover:text-sky-600 hover:bg-sky-50 rounded-lg transition-colors"><Edit3 size={18} /></button>
-                    <button className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"><Trash2 size={18} /></button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-            
-            {newsList.length === 0 && (
-              <tr>
-                <td colSpan={4} className="p-8 text-center text-slate-500">
-                  Henüz haber eklenmemiş.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <AdminNewsTable
+        newsList={newsList}
+        totalCount={totalCount}
+        currentPage={currentPage}
+        totalPages={totalPages}
+        pageSize={NEWS_PAGE_SIZE}
+        initialQuery={queryText}
+        initialStatus={statusFilter}
+      />
     </div>
   );
 }

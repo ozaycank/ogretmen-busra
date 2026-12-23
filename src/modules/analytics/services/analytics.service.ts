@@ -1,5 +1,13 @@
 import { Redis } from "@upstash/redis";
+
 import { prisma } from "@/infrastructure/database/prisma";
+import {
+    formatGradeDownloadSeries,
+    getLastNDaysKeys,
+    mergeWeeklyTraffic,
+    type DailyTrafficPoint,
+    type GradeDownloadPoint,
+} from "@/modules/analytics/utils/weekly-traffic.utils";
 
 const getRedisClient = () => {
     const url = process.env.UPSTASH_REDIS_REST_URL;
@@ -51,21 +59,21 @@ export class AnalyticsService {
             if (redis) {
                 const [online, todayVisits] = await Promise.all([
                     redis.zcount("site:online", now - 5 * 60 * 1000, now),
-                    redis.pfcount(`site:daily:${today}`)
+                    redis.pfcount(`site:daily:${today}`),
                 ]);
                 onlineUsers = online || 1;
                 todayVisitors = todayVisits || 1;
             }
 
             const dbStats = await prisma.siteStats.findFirst({
-                orderBy: { date: "desc" }
+                orderBy: { date: "desc" },
             });
 
             return {
                 online: onlineUsers,
                 today: todayVisitors,
                 yesterday: dbStats?.yesterday || 0,
-                total: (dbStats?.total || 0) + todayVisitors
+                total: (dbStats?.total || 0) + todayVisitors,
             };
         } catch (error) {
             console.error("Stats fetch error:", error);
@@ -73,35 +81,76 @@ export class AnalyticsService {
         }
     }
 
-    static async getWeeklyTraffic() {
+    static async getWeeklyTraffic(): Promise<DailyTrafficPoint[]> {
+        const dateKeys = getLastNDaysKeys(7);
+
         try {
-            const stats = await prisma.siteStats.findMany({
-                orderBy: { date: "desc" },
-                take: 7
+            const [dbRows, redisCounts] = await Promise.all([
+                prisma.siteStats.findMany({
+                    orderBy: { date: "desc" },
+                    take: 14,
+                    select: {
+                        date: true,
+                        today: true,
+                        yesterday: true,
+                    },
+                }),
+                (async () => {
+                    const counts: Record<string, number> = {};
+                    if (!redis) {
+                        return counts;
+                    }
+
+                    try {
+                        const pipeline = redis.pipeline();
+                        for (const key of dateKeys) {
+                            pipeline.pfcount(`site:daily:${key}`);
+                        }
+                        const results = await pipeline.exec<number[]>();
+                        dateKeys.forEach((key, index) => {
+                            counts[key] = Number(results[index] ?? 0) || 0;
+                        });
+                    } catch (redisError) {
+                        console.error("Weekly Redis stats fetch error:", redisError);
+                    }
+
+                    return counts;
+                })(),
+            ]);
+
+            return mergeWeeklyTraffic({
+                dateKeys,
+                dbRows,
+                redisCounts,
             });
-
-            const days = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
-
-            let chartData = stats.reverse().map(stat => ({
-                name: days[new Date(stat.date).getDay()],
-                ziyaretci: stat.yesterday || 0,
-            }));
-
-            if (chartData.length === 0) {
-                chartData = [
-                    { name: "Pzt", ziyaretci: 0 },
-                    { name: "Sal", ziyaretci: 0 },
-                    { name: "Çar", ziyaretci: 0 },
-                    { name: "Per", ziyaretci: 0 },
-                    { name: "Cum", ziyaretci: 0 },
-                    { name: "Cmt", ziyaretci: 0 },
-                    { name: "Paz", ziyaretci: 0 },
-                ];
-            }
-            return chartData;
         } catch (error) {
             console.error("Weekly stats fetch error:", error);
-            return [];
+            return mergeWeeklyTraffic({
+                dateKeys,
+                dbRows: [],
+                redisCounts: {},
+            });
+        }
+    }
+
+    static async getGradeDownloadStats(): Promise<GradeDownloadPoint[]> {
+        try {
+            const grouped = await prisma.material.groupBy({
+                by: ["grade"],
+                where: { status: "APPROVED" },
+                _sum: {
+                    downloadCount: true,
+                    viewCount: true,
+                },
+                _count: {
+                    id: true,
+                },
+            });
+
+            return formatGradeDownloadSeries(grouped);
+        } catch (error) {
+            console.error("Grade download stats fetch error:", error);
+            return formatGradeDownloadSeries([]);
         }
     }
 
@@ -123,8 +172,8 @@ export class AnalyticsService {
                 online: 0,
                 today: 0,
                 yesterday: yesterdayVisitors,
-                total: newTotal
-            }
+                total: newTotal,
+            },
         });
 
         await redis.del(`site:daily:${yesterdayStr}`);

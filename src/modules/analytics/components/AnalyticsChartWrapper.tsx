@@ -1,9 +1,16 @@
-import React from "react";
 import ClientChart from "./ClientChart";
 import { AnalyticsService } from "../services/analytics.service";
 
 export default async function AnalyticsChartWrapper() {
-  const data = await AnalyticsService.getWeeklyTraffic();
+  const [weeklyTraffic, gradeDownloads] = await Promise.all([
+    AnalyticsService.getWeeklyTraffic(),
+    AnalyticsService.getGradeDownloadStats(),
+  ]);
 
-  return <ClientChart data={data} />;
+  return (
+    <ClientChart
+      weeklyTraffic={weeklyTraffic}
+      gradeDownloads={gradeDownloads}
+    />
+  );
 }
