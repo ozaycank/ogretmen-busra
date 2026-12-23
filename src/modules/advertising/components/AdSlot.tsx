@@ -3,11 +3,12 @@
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 
+import { useAdvertisingConfig } from "@/modules/advertising/components/AdvertisingConfigProvider";
 import {
   AD_SLOT_CONFIG,
   ADSENSE_PUBLISHER_ID,
-  getActiveSponsor,
   isAdSenseEnabled,
+  resolveSlotRuntime,
   type AdSlotId,
 } from "@/modules/advertising/config/ad-slots";
 import { useCookieConsent } from "@/shared/providers/CookieProvider";
@@ -20,22 +21,25 @@ interface AdSlotProps {
 /**
  * Merkezi reklam bileşeni.
  *
- * 1. Doğrudan sponsor bannerı etkin ve yayın takvimi içindeyse öncelikli olarak gösterilir.
- * 2. Sponsor yoksa; AdSense yayıncı ID, ilgili slot ID ve kullanıcı rızası
- *    tamamsa CLS korumalı Google AdSense birimi gösterilir.
+ * 1. Admin panelinden yönetilen doğrudan sponsor bannerı etkin ve yayın takvimi
+ *    içindeyse öncelikli olarak gösterilir.
+ * 2. Sponsor yoksa ve slot modu AdSense'e izin veriyorsa; yayıncı ID, ilgili
+ *    slot ID ve kullanıcı rızası tamamsa CLS korumalı Google AdSense birimi gösterilir.
  * 3. Koşullar sağlanmıyorsa hiçbir HTML üretmez.
  */
 export default function AdSlot({ slot, className = "my-8" }: AdSlotProps) {
   const { preferences, isLoaded } = useCookieConsent();
+  const advertisingConfig = useAdvertisingConfig();
   const insRef = useRef<HTMLModElement | null>(null);
   const hasPushedRef = useRef(false);
 
-  const configuration = AD_SLOT_CONFIG[slot];
-  const activeSponsor = getActiveSponsor(slot);
+  const staticConfig = AD_SLOT_CONFIG[slot];
+  const resolved = resolveSlotRuntime(slot, advertisingConfig);
+  const activeSponsor = resolved.activeSponsor;
 
   const publisherId = ADSENSE_PUBLISHER_ID;
-  const adsenseSlotId = configuration.allowAdSense
-    ? configuration.adsenseSlotId
+  const adsenseSlotId = resolved.allowAdSense
+    ? staticConfig.adsenseSlotId
     : null;
 
   const shouldRenderAdSense =
