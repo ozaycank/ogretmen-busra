@@ -1,24 +1,23 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+import { auth } from "@/auth";
 import { prisma } from "@/infrastructure/database/prisma";
 import {
     NewsSchema,
-    NewsFormData,
+    type NewsFormData,
 } from "@/modules/news/schemas/news.schema";
 import { sanitizeNewsHtml } from "@/modules/news/utils/news-content.server";
 import { getNewsPlainText } from "@/modules/news/utils/news-content";
-import { auth } from "@/auth";
 
 async function verifyAdmin() {
     const session = await auth();
 
     if (
         !session?.user ||
-        (
-            session.user.role !== "ADMIN" &&
-            session.user.role !== "MODERATOR"
-        )
+        (session.user.role !== "ADMIN" && session.user.role !== "MODERATOR")
     ) {
         throw new Error("Yetkisiz işlem");
     }
@@ -26,10 +25,30 @@ async function verifyAdmin() {
     return session.user;
 }
 
-export async function saveNews(
-    id: string | null,
-    data: NewsFormData
-) {
+function getPrismaErrorCode(error: unknown): string {
+    if (typeof error === "object" && error !== null && "code" in error) {
+        return String((error as { code?: unknown }).code ?? "");
+    }
+    return "";
+}
+
+export async function previewNewsContent(rawHtml: string) {
+    try {
+        await verifyAdmin();
+        const html = sanitizeNewsHtml(rawHtml || "");
+        return {
+            success: true as const,
+            html,
+        };
+    } catch {
+        return {
+            success: false as const,
+            error: "Önizleme hazırlanamadı.",
+        };
+    }
+}
+
+export async function saveNews(id: string | null, data: NewsFormData) {
     try {
         await verifyAdmin();
 
@@ -42,25 +61,17 @@ export async function saveNews(
          * Bu yalnızca kaydedilmekte olan habere uygulanır.
          * Veritabanındaki diğer haberler üzerinde toplu işlem yapılmaz.
          */
-        const sanitizedContent = sanitizeNewsHtml(
-            validated.content
-        );
-
-        const sanitizedPlainText =
-            getNewsPlainText(sanitizedContent);
+        const sanitizedContent = sanitizeNewsHtml(validated.content);
+        const sanitizedPlainText = getNewsPlainText(sanitizedContent);
 
         if (sanitizedPlainText.length < 10) {
-            throw new Error(
-                "İçerik temizlendikten sonra çok kısa kaldı."
-            );
+            throw new Error("İçerik temizlendikten sonra çok kısa kaldı.");
         }
 
-        let existing:
-            | {
-                slug: string;
-                publishedAt: Date | null;
-            }
-            | null = null;
+        let existing: {
+            slug: string;
+            publishedAt: Date | null;
+        } | null = null;
 
         if (id) {
             existing = await prisma.news.findUnique({
@@ -113,10 +124,7 @@ export async function saveNews(
         revalidatePath("/haberler");
         revalidatePath(`/haberler/${validated.slug}`);
 
-        if (
-            existing?.slug &&
-            existing.slug !== validated.slug
-        ) {
+        if (existing?.slug && existing.slug !== validated.slug) {
             revalidatePath(`/haberler/${existing.slug}`);
         }
 
@@ -125,10 +133,24 @@ export async function saveNews(
             id: newsId,
         };
     } catch (error: unknown) {
+        if (error instanceof z.ZodError) {
+            return {
+                success: false,
+                error:
+                    error.issues[0]?.message ||
+                    "Lütfen haber alanlarını kontrol edin.",
+            };
+        }
+
+        if (getPrismaErrorCode(error) === "P2002") {
+            return {
+                success: false,
+                error: "Bu URL uzantısı (slug) başka bir haberde zaten kullanılıyor.",
+            };
+        }
+
         const message =
-            error instanceof Error
-                ? error.message
-                : "Kaydetme başarısız.";
+            error instanceof Error ? error.message : "Kaydetme başarısız.";
 
         return {
             success: false,
@@ -141,13 +163,37 @@ export async function deleteNews(id: string) {
     try {
         await verifyAdmin();
 
+        const trimmedId = id.trim();
+        if (!trimmedId) {
+            return {
+                success: false,
+                error: "Geçersiz haber kimliği.",
+            };
+        }
+
+        const existing = await prisma.news.findUnique({
+            where: { id: trimmedId },
+            select: {
+                id: true,
+                slug: true,
+            },
+        });
+
+        if (!existing) {
+            return {
+                success: false,
+                error: "Silinecek haber bulunamadı.",
+            };
+        }
+
         await prisma.news.delete({
-            where: { id },
+            where: { id: existing.id },
         });
 
         revalidatePath("/");
         revalidatePath("/admin/news");
         revalidatePath("/haberler");
+        revalidatePath(`/haberler/${existing.slug}`);
 
         return {
             success: true,
