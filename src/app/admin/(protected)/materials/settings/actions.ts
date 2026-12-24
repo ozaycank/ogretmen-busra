@@ -1,12 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { prisma } from "@/infrastructure/database/prisma";
-import { ModerationSettingsSchema, ModerationSettingsData, defaultModerationSettings } from "@/modules/settings/schemas/settings.schema";
-import { AuditAction } from "@prisma/client";
-import { headers } from "next/headers";
-import { logger } from "@/infrastructure/logger";
+import type { Prisma } from "@prisma/client";
+
 import { auth } from "@/auth";
+import { prisma } from "@/infrastructure/database/prisma";
+import { logger } from "@/infrastructure/logger";
+import {
+    ModerationSettingsSchema,
+    type ModerationSettingsData,
+    defaultModerationSettings,
+} from "@/modules/settings/schemas/settings.schema";
 
 const SETTING_KEY = "MODERATION_RULES";
 
@@ -29,45 +33,37 @@ export async function updateModerationSettings(data: ModerationSettingsData, rea
         const admin = await verifySuperAdmin();
         const validated = ModerationSettingsSchema.parse(data);
 
-        const headerList = await headers();
-        const ip = headerList.get("x-forwarded-for") || "unknown";
-
         const currentSetting = await prisma.systemSetting.findUnique({ where: { key: SETTING_KEY } });
+        const nextJsonValue = validated as unknown as Prisma.InputJsonValue;
+        const previousJsonValue = (currentSetting?.value ?? {}) as Prisma.InputJsonValue;
 
-        // Transaction ile ayarı güncelle ve History logu at
+        // Transaction ile ayarı güncelle ve SettingHistory kaydını oluştur.
+        // Not: AuditAction.MATERIAL_APPROVED yerine yalnızca SettingHistory kullanılarak
+        // "Bugün Onaylanan Materyal" sayacının yapay artması önlenir.
         await prisma.$transaction(async (tx) => {
             await tx.systemSetting.upsert({
                 where: { key: SETTING_KEY },
-                update: { value: validated, updatedBy: admin.id },
-                create: { key: SETTING_KEY, value: validated, updatedBy: admin.id },
+                update: { value: nextJsonValue, updatedBy: admin.id },
+                create: { key: SETTING_KEY, value: nextJsonValue, updatedBy: admin.id },
             });
 
             await tx.settingHistory.create({
                 data: {
                     settingKey: SETTING_KEY,
-                    oldValue: currentSetting?.value || {},
-                    newValue: validated,
+                    oldValue: previousJsonValue,
+                    newValue: nextJsonValue,
                     changedBy: admin.id as string,
                     reason: reason || "Genel ayar güncellemesi",
-                }
-            });
-
-            // Audit Log
-            await tx.auditLog.create({
-                data: {
-                    userId: admin.id as string,
-                    action: AuditAction.MATERIAL_APPROVED, // Şemada SETTING_CHANGED olmadığı için geçici kullanıyoruz
-                    ipAddress: ip,
-                    details: `Moderasyon ayarları güncellendi. ${reason ? `Sebep: ${reason}` : ''}`
-                }
+                },
             });
         });
 
-        logger.info({ adminId: admin.id }, "Moderasyon ayarları güncellendi.");
+        logger.info({ adminId: admin.id, reason: reason || null }, "Moderasyon ayarları güncellendi.");
         revalidatePath("/admin/materials/settings");
         return { success: true };
-    } catch (error: any) {
+    } catch (error: unknown) {
         logger.error({ err: error }, "Ayarlar güncellenirken hata.");
-        return { success: false, error: error.message || "İşlem başarısız." };
+        const message = error instanceof Error ? error.message : "İşlem başarısız.";
+        return { success: false, error: message };
     }
 }

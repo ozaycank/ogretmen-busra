@@ -5,9 +5,13 @@ import {
     formatGradeDownloadSeries,
     getLastNDaysKeys,
     mergeWeeklyTraffic,
+    shiftUtcDateKey,
+    toUtcDateKey,
     type DailyTrafficPoint,
     type GradeDownloadPoint,
 } from "@/modules/analytics/utils/weekly-traffic.utils";
+
+const DAILY_STATS_REDIS_TTL_SECONDS = 14 * 24 * 60 * 60;
 
 const getRedisClient = () => {
     const url = process.env.UPSTASH_REDIS_REST_URL;
@@ -32,14 +36,16 @@ export class AnalyticsService {
     static async trackVisit(ipHash: string) {
         if (!redis) return;
 
-        const today = new Date().toISOString().split("T")[0];
+        const today = toUtcDateKey(new Date());
+        const dailyKey = `site:daily:${today}`;
         const now = Date.now();
 
         try {
             const pipeline = redis.pipeline();
 
             pipeline.zadd("site:online", { score: now, member: ipHash });
-            pipeline.pfadd(`site:daily:${today}`, ipHash);
+            pipeline.pfadd(dailyKey, ipHash);
+            pipeline.expire(dailyKey, DAILY_STATS_REDIS_TTL_SECONDS);
             pipeline.zremrangebyscore("site:online", 0, now - 5 * 60 * 1000);
 
             await pipeline.exec();
@@ -49,7 +55,7 @@ export class AnalyticsService {
     }
 
     static async getGlobalStats() {
-        const today = new Date().toISOString().split("T")[0];
+        const today = toUtcDateKey(new Date());
         const now = Date.now();
 
         try {
@@ -157,27 +163,47 @@ export class AnalyticsService {
     static async syncDailyStats() {
         if (!redis) return { success: false, reason: "Redis is not configured." };
 
-        const yesterdayDate = new Date();
-        yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-        const yesterdayStr = yesterdayDate.toISOString().split("T")[0];
+        const now = new Date();
+        const todayUtc = new Date(
+            Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+        );
+        const yesterdayStr = shiftUtcDateKey(toUtcDateKey(todayUtc), -1);
 
-        const yesterdayVisitors = await redis.pfcount(`site:daily:${yesterdayStr}`);
+        const [yesterdayVisitors, existingToday, previousStat] = await Promise.all([
+            redis.pfcount(`site:daily:${yesterdayStr}`),
+            prisma.siteStats.findUnique({ where: { date: todayUtc } }),
+            prisma.siteStats.findFirst({
+                where: { date: { lt: todayUtc } },
+                orderBy: { date: "desc" },
+            }),
+        ]);
 
-        const lastStat = await prisma.siteStats.findFirst({ orderBy: { date: "desc" } });
-        const newTotal = (lastStat?.total || 0) + yesterdayVisitors;
+        const resolvedYesterday = Math.max(
+            Number(yesterdayVisitors) || 0,
+            existingToday?.yesterday ?? 0,
+        );
+        const newTotal = (previousStat?.total || 0) + resolvedYesterday;
 
-        await prisma.siteStats.create({
-            data: {
-                date: new Date(),
+        await prisma.siteStats.upsert({
+            where: { date: todayUtc },
+            update: {
+                yesterday: resolvedYesterday,
+                total: newTotal,
+            },
+            create: {
+                date: todayUtc,
                 online: 0,
                 today: 0,
-                yesterday: yesterdayVisitors,
+                yesterday: resolvedYesterday,
                 total: newTotal,
             },
         });
 
-        await redis.del(`site:daily:${yesterdayStr}`);
-
-        return { success: true, yesterdayVisitors, newTotal };
+        return {
+            success: true,
+            date: toUtcDateKey(todayUtc),
+            yesterdayVisitors: resolvedYesterday,
+            newTotal,
+        };
     }
 }

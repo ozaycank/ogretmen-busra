@@ -20,6 +20,11 @@ export interface GradeDownloadPoint {
     materyalSayisi: number;
 }
 
+export interface CronSecretOptions {
+    cronSecret?: string;
+    cronSecretKey?: string;
+}
+
 const MONTHS_TR = [
     "Oca",
     "Şub",
@@ -142,4 +147,53 @@ export function formatGradeDownloadSeries(
             materyalSayisi: found?._count.id ?? 0,
         };
     });
+}
+
+function getConfiguredCronSecrets(secrets: CronSecretOptions): string[] {
+    return [secrets.cronSecret, secrets.cronSecretKey]
+        .map((value) => value?.trim() ?? "")
+        .filter((value) => value.length > 0);
+}
+
+function timingSafeStringEqual(a: string, b: string): boolean {
+    if (a.length !== b.length) {
+        return false;
+    }
+
+    let diff = 0;
+    for (let i = 0; i < a.length; i += 1) {
+        diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    }
+
+    return diff === 0;
+}
+
+export function hasConfiguredCronSecret(secrets: CronSecretOptions): boolean {
+    return getConfiguredCronSecrets(secrets).length > 0;
+}
+
+/**
+ * Vercel standart CRON_SECRET ve mevcut CRON_SECRET_KEY değişkenlerinin
+ * ikisini de fail-closed biçimde doğrular.
+ */
+export function isAuthorizedCronHeader(
+    authHeader: string | null,
+    secrets: CronSecretOptions,
+): boolean {
+    const configured = getConfiguredCronSecrets(secrets);
+    if (configured.length === 0 || !authHeader) {
+        return false;
+    }
+
+    const prefix = "Bearer ";
+    if (!authHeader.startsWith(prefix)) {
+        return false;
+    }
+
+    const token = authHeader.slice(prefix.length).trim();
+    if (!token) {
+        return false;
+    }
+
+    return configured.some((secret) => timingSafeStringEqual(token, secret));
 }
