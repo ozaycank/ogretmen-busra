@@ -18,8 +18,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         "/hakkimizda",
         "/sss",
         "/gizlilik",
+        "/kvkk-aydinlatma-metni",
         "/cerezler",
         "/kullanim-kosullari",
+        "/telif",
+        "/destek-verenler",
         "/destek-ol",
     ];
 

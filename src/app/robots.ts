@@ -20,6 +20,7 @@ export default function robots(): MetadataRoute.Robots {
                 "/okul-oncesi",
                 "/genel-materyaller",
                 "/destek-ol",
+                "/destek-verenler",
             ],
             disallow: [
                 "/admin/",

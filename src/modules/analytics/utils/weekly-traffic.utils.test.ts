@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
     formatGradeDownloadSeries,
     getLastNDaysKeys,
+    hasConfiguredCronSecret,
+    isAuthorizedCronHeader,
     mergeWeeklyTraffic,
 } from "./weekly-traffic.utils";
 
@@ -85,5 +87,32 @@ describe("weekly-traffic analytics utilities", () => {
         });
         expect(series[3].indirme).toBe(410);
         expect(series[5].name).toBe("Genel");
+    });
+
+    it("authorizes cron headers fail-closed across CRON_SECRET and CRON_SECRET_KEY", () => {
+        expect(hasConfiguredCronSecret({})).toBe(false);
+        expect(
+            isAuthorizedCronHeader("Bearer undefined", {}),
+        ).toBe(false);
+
+        const secrets = {
+            cronSecret: "vercel-cron-secret-123",
+            cronSecretKey: "legacy-cron-key-456",
+        };
+
+        expect(hasConfiguredCronSecret(secrets)).toBe(true);
+        expect(
+            isAuthorizedCronHeader("Bearer vercel-cron-secret-123", secrets),
+        ).toBe(true);
+        expect(
+            isAuthorizedCronHeader("Bearer legacy-cron-key-456", secrets),
+        ).toBe(true);
+        expect(
+            isAuthorizedCronHeader("Bearer wrong-secret", secrets),
+        ).toBe(false);
+        expect(
+            isAuthorizedCronHeader("vercel-cron-secret-123", secrets),
+        ).toBe(false);
+        expect(isAuthorizedCronHeader(null, secrets)).toBe(false);
     });
 });
