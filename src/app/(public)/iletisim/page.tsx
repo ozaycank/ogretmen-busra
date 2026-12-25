@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ContactForm from "@/modules/contact/components/ContactForm";
+import SocialLinks from "@/shared/ui/SocialLinks";
 import {
   Building2,
   Mail,
@@ -119,6 +120,17 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                 </div>
               </div>
             </div>
+          </div>
+
+          <div className="bg-white border border-slate-100 rounded-3xl p-8 shadow-sm">
+            <h2 className="text-xl font-black text-slate-900 mb-2">
+              Sosyal Medya Kanallarımız
+            </h2>
+            <p className="text-slate-500 text-sm mb-5">
+              Yeni PDF etkinlikler ve eğitim haberleri için resmi kanallarımızı
+              takip edebilirsiniz.
+            </p>
+            <SocialLinks variant="sidebar" />
           </div>
 
           <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-8 text-white relative overflow-hidden">

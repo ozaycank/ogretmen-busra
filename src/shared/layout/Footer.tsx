@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import FooterStats from "@/shared/layout/FooterStats";
+import SocialLinks from "@/shared/ui/SocialLinks";
 
 const platformLinks = [
   {
@@ -88,6 +89,13 @@ export default function Footer() {
               veliler için ücretsiz, güvenilir ve nitelikli eğitim materyalleri
               deposu.
             </p>
+
+            <div className="mt-6">
+              <p className="text-xs font-bold tracking-wide text-slate-400 uppercase">
+                Resmi Kanallarımız
+              </p>
+              <SocialLinks variant="footer" />
+            </div>
           </div>
 
           <nav

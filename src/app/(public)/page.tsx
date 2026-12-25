@@ -10,6 +10,7 @@ import LatestMaterials from "@/modules/home/components/LatestMaterials";
 import NewsSection from "@/modules/news/components/NewsSection";
 import AdSlot from "@/modules/advertising/components/AdSlot";
 
+import { SOCIAL_SAME_AS_URLS } from "@/shared/constants/social-links";
 import SkeletonCard from "@/shared/ui/Skeleton";
 
 export const metadata: Metadata = {
@@ -43,20 +44,27 @@ export const metadata: Metadata = {
 
 const jsonLd = {
   "@context": "https://schema.org",
-
-  "@type": "WebSite",
-
-  name: "Büşra Öğretmen",
-
-  url: "https://ogretmenbusra.com",
-
-  potentialAction: {
-    "@type": "SearchAction",
-
-    target: "https://ogretmenbusra.com/materyaller?search={search_term_string}",
-
-    "query-input": "required name=search_term_string",
-  },
+  "@graph": [
+    {
+      "@type": "WebSite",
+      name: "Büşra Öğretmen",
+      url: "https://ogretmenbusra.com",
+      potentialAction: {
+        "@type": "SearchAction",
+        target:
+          "https://ogretmenbusra.com/materyaller?search={search_term_string}",
+        "query-input": "required name=search_term_string",
+      },
+    },
+    {
+      "@type": "Organization",
+      name: "Büşra Öğretmen",
+      url: "https://ogretmenbusra.com",
+      logo: "https://ogretmenbusra.com/ogretmenbusraicon.png",
+      email: "iletisim@ogretmenbusra.com",
+      sameAs: SOCIAL_SAME_AS_URLS,
+    },
+  ],
 };
 
 export default function HomePage() {
@@ -65,7 +73,7 @@ export default function HomePage() {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd),
+          __html: JSON.stringify(jsonLd).replace(/</g, "\u003c"),
         }}
       />
 
