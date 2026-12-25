@@ -1,4 +1,5 @@
-import React, { Suspense } from "react";
+import { Suspense } from "react";
+import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Metadata } from "next";
 import Link from "next/link";
@@ -61,6 +62,15 @@ export async function generateMetadata({
   const description =
     news.seoDescription?.trim() || createNewsExcerpt(news.content, 160);
 
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_APP_URL || "https://ogretmenbusra.com"
+  ).replace(/\/+$/, "");
+
+  const publishedAtDate = new Date(news.publishedAt ?? news.createdAt);
+  const updatedAtDate = new Date(news.updatedAt);
+  const fallbackOgUrl = `${siteUrl}/api/og?type=news&slug=${encodeURIComponent(news.slug)}`;
+  const previewImageUrl = news.imageUrl?.trim() || fallbackOgUrl;
+
   return {
     title: `${news.seoTitle?.trim() || news.title} | Büşra Öğretmen`,
 
@@ -76,17 +86,29 @@ export async function generateMetadata({
       type: "article",
       url: `/haberler/${news.slug}`,
 
-      publishedTime: (news.publishedAt ?? news.createdAt).toISOString(),
+      ...(!Number.isNaN(publishedAtDate.getTime())
+        ? { publishedTime: publishedAtDate.toISOString() }
+        : {}),
 
-      modifiedTime: news.updatedAt.toISOString(),
+      ...(!Number.isNaN(updatedAtDate.getTime())
+        ? { modifiedTime: updatedAtDate.toISOString() }
+        : {}),
 
-      images: news.imageUrl
-        ? [
-            {
-              url: news.imageUrl,
-            },
-          ]
-        : [],
+      images: [
+        {
+          url: previewImageUrl,
+          width: 1200,
+          height: 630,
+          alt: news.title,
+        },
+      ],
+    },
+
+    twitter: {
+      card: "summary_large_image",
+      title: news.title,
+      description,
+      images: [previewImageUrl],
     },
   };
 }
@@ -152,12 +174,16 @@ export default async function NewsDetailPage({
    */
   const renderedContent = renderNewsContent(news.content);
 
-  const siteUrl =
-    process.env.NEXT_PUBLIC_APP_URL || "https://www.ogretmenbusra.com";
+  const siteUrl = (
+    process.env.NEXT_PUBLIC_APP_URL || "https://ogretmenbusra.com"
+  ).replace(/\/+$/, "");
 
   const shareUrl = `${siteUrl}/haberler/${news.slug}`;
 
-  const publishedDate = news.publishedAt ?? news.createdAt;
+  const publishedDate = new Date(news.publishedAt ?? news.createdAt);
+  const updatedDate = new Date(news.updatedAt);
+  const hasValidPublishedDate = !Number.isNaN(publishedDate.getTime());
+  const hasValidUpdatedDate = !Number.isNaN(updatedDate.getTime());
 
   const articleDescription =
     news.seoDescription?.trim() || createNewsExcerpt(news.content, 160);
@@ -170,11 +196,15 @@ export default async function NewsDetailPage({
 
     description: articleDescription,
 
-    image: news.imageUrl ? [news.imageUrl] : [],
+    image: news.imageUrl
+      ? [news.imageUrl]
+      : [`${siteUrl}/api/og?type=news&slug=${encodeURIComponent(news.slug)}`],
 
-    datePublished: publishedDate.toISOString(),
+    ...(hasValidPublishedDate
+      ? { datePublished: publishedDate.toISOString() }
+      : {}),
 
-    dateModified: news.updatedAt.toISOString(),
+    ...(hasValidUpdatedDate ? { dateModified: updatedDate.toISOString() } : {}),
 
     mainEntityOfPage: {
       "@type": "WebPage",
@@ -195,7 +225,7 @@ export default async function NewsDetailPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd),
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
 
@@ -259,11 +289,14 @@ export default async function NewsDetailPage({
         </header>
 
         {news.imageUrl && (
-          <figure className="w-full aspect-[21/9] bg-slate-100 rounded-3xl overflow-hidden shadow-sm">
-            <img
+          <figure className="relative w-full aspect-[21/9] bg-slate-100 rounded-3xl overflow-hidden shadow-sm">
+            <Image
               src={news.imageUrl}
               alt={news.title}
-              className="w-full h-full object-cover"
+              fill
+              sizes="(max-width: 1024px) 100vw, 896px"
+              className="object-cover"
+              unoptimized
             />
           </figure>
         )}
