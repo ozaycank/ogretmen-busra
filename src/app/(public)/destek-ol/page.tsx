@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import SocialLinks from "@/shared/ui/SocialLinks";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -204,6 +205,26 @@ export default function SupportPage() {
             </Link>
           </article>
         </div>
+      </section>
+
+      <section className="space-y-6" aria-labelledby="official-channels-title">
+        <header className="max-w-2xl">
+          <p className="mb-2 text-sm font-bold text-sky-700">
+            Resmi kanallarımız
+          </p>
+          <h2
+            id="official-channels-title"
+            className="text-2xl font-black tracking-tight text-slate-900 md:text-3xl"
+          >
+            Yeni materyal ve haberleri anında takip edin.
+          </h2>
+          <p className="mt-3 leading-7 text-slate-600">
+            Sosyal medya kanallarımıza katılarak paylaşımlarımızı meslektaşlarınızla
+            buluşturabilir, yeni ücretsiz içeriklerden ilk siz haberdar olabilirsiniz.
+          </p>
+        </header>
+
+        <SocialLinks variant="grid" />
       </section>
 
       <section className="rounded-3xl border border-slate-200 bg-slate-50 p-7 md:p-9">
