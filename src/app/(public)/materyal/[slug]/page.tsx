@@ -457,6 +457,10 @@ export default async function MaterialDetailPage({
    * -----------------------------------------------------
    */
 
+  // unstable_cache JSON serileştirmesi Date alanlarını string döndürebilir.
+  const createdAtDate = new Date(material.createdAt);
+  const hasValidCreatedAt = !Number.isNaN(createdAtDate.getTime());
+
   const jsonLd = {
     "@context": "https://schema.org",
 
@@ -476,7 +480,7 @@ export default async function MaterialDetailPage({
 
     learningResourceType: categoryLabel,
 
-    dateCreated: material.createdAt.toISOString(),
+    ...(hasValidCreatedAt ? { dateCreated: createdAtDate.toISOString() } : {}),
   };
 
   return (
@@ -490,7 +494,7 @@ export default async function MaterialDetailPage({
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd),
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
 
@@ -620,7 +624,9 @@ export default async function MaterialDetailPage({
                 <div className="flex items-center gap-2">
                   <Calendar size={18} className="text-slate-400" />
 
-                  {new Date(material.createdAt).toLocaleDateString("tr-TR")}
+                  {hasValidCreatedAt
+                    ? createdAtDate.toLocaleDateString("tr-TR")
+                    : ""}
                 </div>
 
                 <div className="flex items-center gap-2">
