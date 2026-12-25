@@ -359,7 +359,9 @@ export async function generateMetadata({
     categoryLabel,
   );
 
-  const canonicalUrl = `${getBaseUrl()}/materyal/${material.slug}`;
+  const baseUrl = getBaseUrl().replace(/\/+$/, "");
+  const canonicalUrl = `${baseUrl}/materyal/${material.slug}`;
+  const ogImageUrl = `${baseUrl}/api/og?type=material&slug=${encodeURIComponent(material.slug)}`;
 
   return {
     title: material.title,
@@ -380,6 +382,22 @@ export async function generateMetadata({
       url: canonicalUrl,
 
       authors: [material.authorName],
+
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: material.title,
+        },
+      ],
+    },
+
+    twitter: {
+      card: "summary_large_image",
+      title: material.title,
+      description: seoDescription,
+      images: [ogImageUrl],
     },
   };
 }
